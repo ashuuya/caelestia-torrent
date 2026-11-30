@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Application settings, persisted at ~/.config/caelestia-torrent/settings.json.
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+QtObject {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string configDir: `${root.home}/.config/caelestia-torrent`
+    readonly property string filePath: `${root.configDir}/settings.json`
+    readonly property string defaultSavePath: `${root.home}/Downloads`
+
+    property string savePath: root.defaultSavePath
+    property int downloadLimit: 0
+    property int uploadLimit: 0
+    property int port: 0
+    property bool hideNoticeShown: false
+    property bool loaded: false
+
+    property bool _attached: false
+
+    signal changed()
+
+    function load(text) {
+        try {
+            const data = JSON.parse(text);
+            if (typeof data.savePath === "string" && data.savePath !== "")
+                root.savePath = data.savePath;
+            root.downloadLimit = Math.max(0, Number(data.downloadLimit) || 0);
+            root.uploadLimit = Math.max(0, Number(data.uploadLimit) || 0);
+            root.port = Math.max(0, Number(data.port) || 0);
+            root.hideNoticeShown = data.hideNoticeShown === true;
+        } catch (e) {
+            console.log(`caelestia-torrent: settings unreadable: ${e.message}`);
+        }
+        root.loaded = true;
+        root.changed();
+    }
+
+    function save() {
+        file.setText(JSON.stringify({
+            savePath: root.savePath,
+            downloadLimit: root.downloadLimit,
+            uploadLimit: root.uploadLimit,
+            port: root.port,
+            hideNoticeShown: root.hideNoticeShown
+        }, null, 2) + "\n");
+    }
+
+    function setSavePath(path) {
+        const value = String(path).trim();
+        if (value === "")
+            return;
+        root.savePath = value;
+        root.save();
+        root.changed();
+    }
+
+    function setLimits(downloadBytes, uploadBytes) {
+        root.downloadLimit = Math.max(0, Number(downloadBytes) || 0);
+        root.uploadLimit = Math.max(0, Number(uploadBytes) || 0);
+        root.save();
+        root.changed();
+    }
+
+    function markHideNoticeShown() {
+        root.hideNoticeShown = true;
+        root.save();
+    }
+
+    property Process mkdir: Process {
+        id: mkdir
+        command: ["mkdir", "-p", root.configDir]
+        onExited: {
+            root._attached = true;
+            file.reload();
+        }
+    }
+
+    property FileView file: FileView {
+        id: file
+        path: root._attached ? root.filePath : ""
+        atomicWrites: true
+        watchChanges: false
+        onLoaded: root.load(text())
+        onLoadFailed: {
+            if (!root._attached)
+                return;
+            root.loaded = true;
+            root.save();
+        }
+
+        Component.onCompleted: mkdir.running = true
+    }
+}

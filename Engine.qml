@@ -1,0 +1,569 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Owns the qbittorrent-nox child process: private profile, pre-seeded
+// API key, port selection, WebAPI polling and shutdown.
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "js/Ini.js" as Ini
+import "js/Maindata.js" as Maindata
+
+QtObject {
+    id: root
+
+    required property Settings settings
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string engineDir: `${root.home}/.local/share/caelestia-torrent/engine`
+    readonly property string confDir: `${root.engineDir}/qBittorrent/config`
+    readonly property string dataDir: `${root.engineDir}/data`
+    readonly property string confPath: `${root.confDir}/qBittorrent.conf`
+    readonly property string engineBin: Quickshell.env("CAELESTIA_TORRENT_ENGINE") || "qbittorrent-nox"
+
+    // stopped | starting | running | no_response | key_rejected | port_conflict | internal_error
+    property string status: "stopped"
+    property string error: ""
+    property var transfer: ({ dl_info_speed: 0, up_info_speed: 0, dl_rate_limit: 0, up_rate_limit: 0 })
+    property int revision: 0
+    readonly property int running: root.status === "running" || root.status === "no_response"
+
+    property string apiKey: ""
+    property int port: 0
+
+    property bool _initialized: false
+    property bool _confAttached: false
+    property bool _launched: false
+    property bool _quitting: false
+    property bool _shutdownDone: false
+    property bool _versionInFlight: false
+    property bool _syncInFlight: false
+    property int _failures: 0
+    property var _map: ({})
+    property var _seen: ({})
+
+    signal stopped()
+    signal torrentCompleted(var torrent)
+
+    readonly property string apiBase: `http://127.0.0.1:${root.port}/api/v2`
+
+    function init() {
+        if (root._initialized)
+            return;
+        root._initialized = true;
+        prep.running = true;
+    }
+
+    function start() {
+        root.init();
+    }
+
+    // ---- profile bootstrap -------------------------------------------------
+
+    property Process prep: Process {
+        id: prep
+        command: ["mkdir", "-p", root.engineDir, root.confDir, root.dataDir]
+        onExited: perm.running = true
+    }
+
+    property Process perm: Process {
+        id: perm
+        command: ["chmod", "700", root.engineDir, root.confDir, root.dataDir]
+        onExited: {
+            root._confAttached = true;
+            confFile.path = root.confPath;
+            confFile.reload();
+        }
+    }
+
+    property FileView confFile: FileView {
+        id: confFile
+        atomicWrites: true
+        onLoaded: {
+            if (root._confAttached)
+                root.readConf(text());
+        }
+        onLoadFailed: {
+            if (root._confAttached)
+                root.createConf();
+        }
+        onSaved: confChmod.running = true
+    }
+
+    property Process confChmod: Process {
+        id: confChmod
+        command: ["chmod", "600", root.confPath]
+        onExited: root.launchEngine()
+    }
+
+    function readConf() {
+        const parsed = Ini.parse(confFile.text());
+        const key = parsed["WebUI\\APIKey"] || "";
+        const port = Number(parsed["WebUI\\Port"] || 0);
+        if (Ini.validApiKey(key) && port > 0) {
+            root.apiKey = key;
+            root.port = port;
+            root.settings.port = port;
+            confChmod.running = true;
+            return;
+        }
+        root.createConf();
+    }
+
+    function createConf() {
+        if (portScan.running)
+            return;
+        portScan.running = true;
+    }
+
+    property Process portScan: Process {
+        id: portScan
+        command: ["cat", "/proc/net/tcp", "/proc/net/tcp6"]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.pickPort(text)
+        }
+    }
+
+    function pickPort(procNet) {
+        if (root.port > 0)
+            return;
+        const used = {};
+        for (const line of String(procNet).split("\n")) {
+            const parts = line.trim().split(/\s+/);
+            if (parts.length < 4 || parts[3] !== "0A")
+                continue;
+            const local = parts[1] || "";
+            const colon = local.lastIndexOf(":");
+            if (colon < 0)
+                continue;
+            used[parseInt(local.slice(colon + 1), 16)] = true;
+        }
+        let chosen = 0;
+        for (let p = 18473; p < 18473 + 64; p++) {
+            if (!used[p]) {
+                chosen = p;
+                break;
+            }
+        }
+        if (chosen === 0) {
+            root.fail("port_conflict", "Не удалось найти свободный порт для движка.");
+            return;
+        }
+        root.port = chosen;
+        keygen.running = true;
+    }
+
+    property Process keygen: Process {
+        id: keygen
+        command: ["sh", "-c", "tr -dc 'A-Za-z0-9' </dev/urandom | head -c 28"]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.writeConf(text.trim())
+        }
+    }
+
+    function fallbackKey() {
+        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        let out = "";
+        for (let i = 0; i < 28; i++)
+            out += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+        return out;
+    }
+
+    function writeConf(secret) {
+        let key = String(secret || "");
+        if (!/^[A-Za-z0-9]{28}$/.test(key))
+            key = root.fallbackKey();
+        root.apiKey = `qbt_${key}`;
+        confFile.path = root.confPath;
+        confFile.setText(Ini.confText(root.port, root.apiKey));
+    }
+
+    // ---- engine process ----------------------------------------------------
+
+    property Process engineProcess: Process {
+        id: engineProcess
+        onExited: (code, exitStatus) => root.engineExited(code)
+    }
+
+    function launchEngine() {
+        if (root._quitting || root._launched)
+            return;
+        root._launched = true;
+        root.status = "starting";
+        root.error = "";
+        const args = ["--profile=" + root.engineDir, "--webui-port=" + root.port, "--confirm-legal-notice"];
+        // umask 077 keeps every file qBittorrent writes (including the key) at 0600.
+        root.engineProcess.command = ["sh", "-c", "umask 077; exec \"$@\"", "caelestia-torrent-engine", root.engineBin].concat(args);
+        const libs = Quickshell.env("CAELESTIA_TORRENT_ENGINE_LIBS");
+        if (libs)
+            root.engineProcess.environment = { "LD_LIBRARY_PATH": libs };
+        root.engineProcess.running = true;
+        root.settings.port = root.port;
+        root.settings.save();
+        versionDeadline = Date.now() + 20000;
+        versionPoll.restart();
+    }
+
+    property real versionDeadline: 0
+
+    property Timer versionPoll: Timer {
+        id: versionPoll
+        interval: 500
+        repeat: true
+        onTriggered: root.checkVersion()
+    }
+
+    function checkVersion() {
+        if (root._versionInFlight)
+            return;
+        if (Date.now() > root.versionDeadline) {
+            root.fail("internal_error", `Движок не ответил на 127.0.0.1:${root.port} за 20 секунд.`);
+            versionPoll.stop();
+            return;
+        }
+        root._versionInFlight = true;
+        root.request("GET", "/app/version", null, (status, body) => {
+            root._versionInFlight = false;
+            if (status === 200) {
+                versionPoll.stop();
+                root.status = "running";
+                root.error = "";
+                root._failures = 0;
+                root.applyPreferences();
+                syncTimer.restart();
+                transferTimer.restart();
+                return;
+            }
+            if (status === 403) {
+                versionPoll.stop();
+                root.fail("key_rejected", "Движок отклонил API-ключ. Перегенерируйте профиль движка.");
+            }
+        });
+    }
+
+    function engineExited(code) {
+        root._failures = 0;
+        syncTimer.stop();
+        transferTimer.stop();
+        versionPoll.stop();
+        killTimer.stop();
+        root.status = "stopped";
+        if (root._quitting) {
+            root.finishShutdown();
+            return;
+        }
+        root.error = `Движок завершился (код ${code}).`;
+    }
+
+    function fail(kind, message) {
+        root.status = kind;
+        root.error = message;
+        syncTimer.stop();
+        transferTimer.stop();
+    }
+
+    function shutdown() {
+        if (root._quitting)
+            return;
+        root._quitting = true;
+        helperProcess.running = false;
+        if (root.engineProcess.running) {
+            root.engineProcess.signal(15);
+            killTimer.start();
+        } else {
+            root.finishShutdown();
+        }
+    }
+
+    property Timer killTimer: Timer {
+        id: killTimer
+        interval: 5000
+        onTriggered: {
+            if (root.engineProcess.running)
+                root.engineProcess.signal(9);
+            forceTimer.start();
+        }
+    }
+
+    property Timer forceTimer: Timer {
+        id: forceTimer
+        interval: 1500
+        onTriggered: root.finishShutdown()
+    }
+
+    function finishShutdown() {
+        if (root._shutdownDone)
+            return;
+        root._shutdownDone = true;
+        root.status = "stopped";
+        root.stopped();
+    }
+
+    // ---- polling -----------------------------------------------------------
+
+    property Timer syncTimer: Timer {
+        id: syncTimer
+        interval: 2000
+        repeat: true
+        onTriggered: root.fetchSync()
+    }
+
+    property Timer transferTimer: Timer {
+        id: transferTimer
+        interval: 5000
+        repeat: true
+        onTriggered: root.fetchTransfer()
+    }
+
+    function fetchSync() {
+        if (root._syncInFlight)
+            return;
+        root._syncInFlight = true;
+        root.request("GET", `/sync/maindata?rid=${root.revision}`, null, (status, body) => {
+            root._syncInFlight = false;
+            if (status !== 200) {
+                root._failures++;
+                if (root._failures >= 3 && root.status === "running") {
+                    root.status = "no_response";
+                    root.error = "Движок не отвечает.";
+                }
+                return;
+            }
+            root._failures = 0;
+            if (root.status === "no_response") {
+                root.status = "running";
+                root.error = "";
+            }
+            try {
+                root.applySync(JSON.parse(body));
+            } catch (e) {
+                console.log(`caelestia-torrent: maindata parse error: ${e.message}`);
+            }
+        });
+    }
+
+    function applySync(payload) {
+        if (typeof payload.rid === "number")
+            root.revision = payload.rid;
+        const touched = Maindata.apply(root._map, payload);
+        for (const t of touched.changed) {
+            const was = root._seen[t.hash];
+            if (was !== undefined && was < 1 && t.progress >= 1)
+                root.torrentCompleted(Object.assign({}, t));
+            root._seen[t.hash] = t.progress;
+        }
+        for (const hash of touched.removed)
+            delete root._seen[hash];
+        root.serverState = payload.server_state ? Object.assign({}, root.serverState, payload.server_state) : root.serverState;
+        root.syncModel();
+    }
+
+    property var serverState: ({})
+
+    function fetchTransfer() {
+        root.request("GET", "/transfer/info", null, (status, body) => {
+            if (status !== 200)
+                return;
+            try {
+                root.transfer = JSON.parse(body);
+            } catch (e) {
+                console.log(`caelestia-torrent: transfer parse error: ${e.message}`);
+            }
+        });
+    }
+
+    // ---- torrent table -----------------------------------------------------
+
+    property ListModel model: ListModel {
+        id: model}
+
+    function rowProps(t) {
+        return {
+            hash: t.hash,
+            name: t.name,
+            size: t.size,
+            progress: t.progress,
+            state: t.state,
+            dlspeed: t.dlspeed,
+            upspeed: t.upspeed,
+            eta: t.eta,
+            num_seeds: t.num_seeds,
+            num_leechs: t.num_leechs,
+            added_on: t.added_on,
+            save_path: t.save_path
+        };
+    }
+
+    function syncModel() {
+        const rows = Maindata.rows(root._map);
+        for (let i = root.model.count - 1; i >= 0; i--) {
+            if (root._map[root.model.get(i).hash] === undefined)
+                root.model.remove(i);
+        }
+        for (let r = 0; r < rows.length; r++) {
+            const props = root.rowProps(rows[r]);
+            let index = -1;
+            for (let i = 0; i < root.model.count; i++) {
+                if (root.model.get(i).hash === props.hash) {
+                    index = i;
+                    break;
+                }
+            }
+            if (index < 0) {
+                root.model.insert(Math.min(r, root.model.count), props);
+                continue;
+            }
+            const current = root.model.get(index);
+            for (const key of Object.keys(props)) {
+                if (current[key] !== props[key])
+                    root.model.setProperty(index, key, props[key]);
+            }
+        }
+        root.revisionTick++;
+    }
+
+    property int revisionTick: 0
+
+    function torrentByHash(hash) {
+        for (let i = 0; i < root.model.count; i++) {
+            const t = root.model.get(i);
+            if (t.hash === hash)
+                return t;
+        }
+        return null;
+    }
+
+    // ---- WebAPI ------------------------------------------------------------
+
+    function request(method, path, body, callback) {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, root.apiBase + path);
+        xhr.setRequestHeader("Authorization", `Bearer ${root.apiKey}`);
+        xhr.timeout = 3000;
+        if (body !== null && body !== undefined)
+            xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+        xhr.onreadystatechange = () => {
+            if (xhr.readyState !== XMLHttpRequest.DONE)
+                return;
+            callback(xhr.status, xhr.responseText);
+        };
+        xhr.send(body === undefined ? null : body);
+    }
+
+    function applyPreferences() {
+        root.setSavePath(root.settings.savePath);
+        root.setLimits(root.settings.downloadLimit, root.settings.uploadLimit);
+    }
+
+    function setSavePath(path) {
+        if (!root.running)
+            return;
+        root.request("POST", "/app/setPreferences", `json=${encodeURIComponent(JSON.stringify({ save_path: path }))}`, () => {});
+    }
+
+    function setLimits(downloadBytes, uploadBytes) {
+        if (!root.running)
+            return;
+        root.request("POST", "/transfer/setDownloadLimit", `limit=${Math.max(0, downloadBytes)}`, () => {});
+        root.request("POST", "/transfer/setUploadLimit", `limit=${Math.max(0, uploadBytes)}`, () => {});
+        root.fetchTransfer();
+    }
+
+    // qBittorrent 5.x renamed pause/resume to stop/start; older builds only
+    // know the legacy names.
+    function torrentAction(hashes, modern, legacy) {
+        if (!root.running)
+            return;
+        const body = `hashes=${encodeURIComponent(hashes)}`;
+        root.request("POST", `/torrents/${modern}`, body, (status) => {
+            if (status === 404)
+                root.request("POST", `/torrents/${legacy}`, body, () => {});
+        });
+    }
+
+    function pauseAll() {
+        root.torrentAction("all", "stop", "pause");
+    }
+
+    function resumeAll() {
+        root.torrentAction("all", "start", "resume");
+    }
+
+    function pause(hash) {
+        root.torrentAction(hash, "stop", "pause");
+    }
+
+    function resume(hash) {
+        root.torrentAction(hash, "start", "resume");
+    }
+
+    function remove(hash, withFiles) {
+        if (root.running)
+            root.request("POST", "/torrents/delete", `hashes=${encodeURIComponent(hash)}&deleteFiles=${withFiles ? "true" : "false"}`, () => {});
+    }
+
+    function addUrls(text) {
+        if (!root.running)
+            return;
+        root.request("POST", "/torrents/add", `urls=${encodeURIComponent(String(text).trim())}`, (status) => {
+            if (status !== 200)
+                console.log(`caelestia-torrent: add failed with HTTP ${status}`);
+        });
+    }
+
+    // Uploads a .torrent through curl. The API key is passed on stdin, never
+    // in argv, so it does not show up in the process list.
+    function addTorrentFile(path) {
+        if (!root.running)
+            return;
+        const encodedPath = String(path).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+        root._uploadConfig = `url = "${root.apiBase}/torrents/add"\nheader = "Authorization: Bearer ${root.apiKey}"\nform = "torrents=@\\"${encodedPath}\\""\n`;
+        uploader.running = true;
+    }
+
+    property string _uploadConfig: ""
+
+    property Process uploader: Process {
+        id: uploader
+        command: ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-K", "-"]
+        stdinEnabled: true
+        onStarted: uploader.write(root._uploadConfig)
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                const code = text.trim();
+                if (!code.startsWith("2"))
+                    console.log(`caelestia-torrent: torrent upload failed with HTTP ${code}`);
+            }
+        }
+    }
+
+    function fetchProperties(hash, callback) {
+        root.request("GET", `/torrents/properties?hash=${encodeURIComponent(hash)}`, null, (status, body) => {
+            callback(status === 200 ? JSON.parse(body) : null);
+        });
+    }
+
+    function fetchFiles(hash, callback) {
+        root.request("GET", `/torrents/files?hash=${encodeURIComponent(hash)}`, null, (status, body) => {
+            callback(status === 200 ? JSON.parse(body) : []);
+        });
+    }
+
+    // ---- tray helper -------------------------------------------------------
+
+    readonly property string helperBin: Quickshell.env("CAELESTIA_TORRENT_TRAY") || `${root.home}/.local/libexec/caelestia-torrent-tray`
+
+    property Process helperProcess: Process {
+        id: helperProcess
+        command: [root.helperBin, "--parent", String(Quickshell.processId), "--config", Quickshell.shellPath(".")]
+        onExited: (code) => {
+            if (code !== 0 && root.status !== "stopped")
+                console.log(`caelestia-torrent: tray helper exited with ${code}`);
+        }
+    }
+
+    Component.onCompleted: helperProcess.running = true
+}

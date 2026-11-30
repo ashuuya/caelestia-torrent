@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Caelestia Torrent entry point. Run with: qs -p <this directory>
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "extern/caelestia-palette" as CaelestiaPalette
+
+ShellRoot {
+    id: root
+
+    readonly property var palette: CaelestiaPalette.Palette
+    property bool _quitting: false
+
+    Settings {
+        id: appSettings
+    }
+
+    Engine {
+        id: engineBackend
+        settings: appSettings
+    }
+
+    // The window is built only after the palette is readable, so no binding
+    // ever evaluates against an empty colour set.
+    Loader {
+        id: windowLoader
+        active: root.palette.ready
+        sourceComponent: windowComponent
+    }
+
+    Component {
+        id: windowComponent
+
+        MainWindow {
+            engine: engineBackend
+            settings: appSettings
+            onQuitRequested: root.quitApp()
+        }
+    }
+
+    IpcHandler {
+        target: "caelestia-torrent"
+
+        function show(): void {
+            if (windowLoader.item)
+                windowLoader.item.showWindow();
+        }
+
+        function hide(): void {
+            if (windowLoader.item)
+                windowLoader.item.hideWindow();
+        }
+
+        function toggle(): void {
+            if (windowLoader.item)
+                windowLoader.item.toggleWindow();
+        }
+
+        function pauseAll(): void {
+            engineBackend.pauseAll();
+        }
+
+        function resumeAll(): void {
+            engineBackend.resumeAll();
+        }
+
+        function quit(): void {
+            root.quitApp();
+        }
+    }
+
+    function quitApp() {
+        if (root._quitting)
+            return;
+        root._quitting = true;
+        engineBackend.shutdown();
+        quitFallback.start();
+    }
+
+    function exitProcess() {
+        Quickshell.execDetached(["kill", "-TERM", String(Quickshell.processId)]);
+    }
+
+    Connections {
+        target: engineBackend
+
+        function onStopped(): void {
+            if (root._quitting)
+                root.exitProcess();
+        }
+    }
+
+    Timer {
+        id: quitFallback
+        interval: 8000
+        onTriggered: root.exitProcess()
+    }
+
+    Component.onCompleted: engineBackend.init()
+}

@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Unit tests for the INI writer and sync/maindata merge. Runs inside
+// Quickshell like the palette tests; see tests/run.sh.
+
+import QtQuick
+import Quickshell
+import "lib/Ini.js" as Ini
+import "lib/Maindata.js" as Maindata
+
+ShellRoot {
+    id: root
+
+    property int passes: 0
+    property int failures: 0
+    property bool finished: false
+
+    function check(ok: bool, label: string): void {
+        if (ok) {
+            root.passes++;
+        } else {
+            root.failures++;
+            console.log(`FAIL ${label}`);
+        }
+    }
+
+    function checkEqual(actual, expected, label): void {
+        root.check(actual === expected, `${label}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`);
+    }
+
+    function testIni(): void {
+        const key = "qbt_" + "aB3dE5gH7jK9mN1pQ3sT5vX7zA9c".slice(0, 28);
+        const text = Ini.confText(18473, key);
+
+        root.check(text.startsWith("[Preferences]\n"), "ini starts with section");
+        root.check(text.includes("WebUI\\Address=127.0.0.1\n"), "ini address line");
+        root.check(text.includes("WebUI\\Port=18473\n"), "ini port line");
+        root.check(text.includes(`WebUI\\APIKey=${key}\n`), "ini key line");
+        root.check(text.includes("WebUI\\CSRFProtection=false\n"), "ini csrf line");
+
+        const parsed = Ini.parse(text);
+        root.checkEqual(parsed["WebUI\\Port"], "18473", "parse flat port");
+        root.checkEqual(parsed["WebUI\\APIKey"], key, "parse flat key");
+
+        const sectioned = Ini.parse("[WebUI]\nAddress=127.0.0.1\nPort=19000\nAPIKey=" + key + "\n");
+        root.checkEqual(sectioned["WebUI\\Port"], "19000", "parse sectioned port");
+        root.checkEqual(sectioned["WebUI\\APIKey"], key, "parse sectioned key");
+
+        root.checkEqual(Ini.escapeValue("a\\b\nc"), "a\\\\b\\nc", "value escaping");
+        root.check(Ini.validApiKey(key), "valid key accepted");
+        root.check(!Ini.validApiKey("qbt_short"), "short key rejected");
+        root.check(!Ini.validApiKey(key + "x"), "long key rejected");
+        root.check(!Ini.validApiKey(key.replace("qbt_", "key_")), "wrong prefix rejected");
+    }
+
+    function testMaindata(): void {
+        const map = {};
+        const first = Maindata.apply(map, {
+            torrents: {
+                aaa: { name: "Alpha", progress: 0.2, state: "downloading", added_on: 10, size: 100 },
+                bbb: { name: "Beta", progress: 1, state: "pausedUP", added_on: 20, size: 200 }
+            }
+        });
+        root.checkEqual(first.changed.length, 2, "full update torrent count");
+        root.checkEqual(map.aaa.name, "Alpha", "full update name");
+
+        Maindata.apply(map, { torrents: { aaa: { progress: 0.5 } } });
+        root.checkEqual(map.aaa.progress, 0.5, "partial update progress");
+        root.checkEqual(map.aaa.name, "Alpha", "partial update keeps name");
+        root.checkEqual(map.aaa.state, "downloading", "partial update keeps state");
+
+        const rows = Maindata.rows(map);
+        root.checkEqual(rows.length, 2, "rows count");
+        root.checkEqual(rows[0].name, "Beta", "rows sorted by added_on desc");
+
+        root.checkEqual(Maindata.filter(rows, "all", "").length, 2, "filter all");
+        root.checkEqual(Maindata.filter(rows, "downloading", "").length, 1, "filter downloading");
+        root.checkEqual(Maindata.filter(rows, "completed", "").length, 1, "filter completed");
+        root.checkEqual(Maindata.filter(rows, "all", "alp").length, 1, "search is case-insensitive");
+
+        const removed = Maindata.apply(map, { torrents_removed: ["aaa"], torrents: {} });
+        root.checkEqual(removed.removed.length, 1, "removal reported");
+        root.check(map.aaa === undefined, "removal deletes entry");
+        root.checkEqual(Maindata.rows(map).length, 1, "rows after removal");
+    }
+
+    function finish(): void {
+        if (root.finished)
+            return;
+        root.finished = true;
+        console.log(root.failures === 0 ? `TESTS PASSED ${root.passes}` : `TESTS FAILED ${root.failures} of ${root.passes + root.failures}`);
+        Quickshell.execDetached(["kill", "-TERM", String(Quickshell.processId)]);
+    }
+
+    Timer {
+        interval: 100
+        running: true
+        onTriggered: {
+            root.testIni();
+            root.testMaindata();
+            root.finish();
+        }
+    }
+}

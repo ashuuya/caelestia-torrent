@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Wrapper: reuse the running instance when there is one.
+
+CONFIG="@CMAKE_INSTALL_PREFIX@/share/caelestia-torrent"
+
+if qs -p "$CONFIG" ipc call -- caelestia-torrent show >/dev/null 2>&1; then
+    exit 0
+fi
+
+export CAELESTIA_TORRENT_TRAY="@CMAKE_INSTALL_PREFIX@/libexec/caelestia-torrent-tray"
+exec qs -p "$CONFIG"

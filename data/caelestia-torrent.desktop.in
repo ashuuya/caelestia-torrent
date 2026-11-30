@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Caelestia Torrent
+GenericName=Torrent Client
+Comment=Torrent client for the Caelestia desktop
+Exec=caelestia-torrent
+Icon=caelestia-torrent
+Terminal=false
+Categories=Network;FileTransfer;P2P;
+Keywords=torrent;magnet;bittorrent;
+StartupWMClass=caelestia-torrent
