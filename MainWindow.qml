@@ -33,7 +33,7 @@ FloatingWindow {
     implicitWidth: Tokens.font.body.medium.pointSize * 68
     implicitHeight: Tokens.font.body.medium.pointSize * 44
     minimumSize: Qt.size(Tokens.font.body.medium.pointSize * 46, Tokens.font.body.medium.pointSize * 30)
-    color: "transparent"
+    color: win.paletteReady ? win.palette.layer(win.palette.colours.surface, 0) : "transparent"
     visible: true
 
     function showWindow() {
@@ -128,10 +128,9 @@ FloatingWindow {
 
     Rectangle {
         anchors.fill: parent
-        radius: Tokens.rounding.extraLarge
-        color: win.paletteReady ? win.palette.layer(win.palette.colours.surface, 0) : "transparent"
-        border.width: 1
-        border.color: win.paletteReady ? win.palette.layer(win.palette.colours.outlineVariant, 1) : "transparent"
+        // Compositor rounds at 15; keep the client radius at large (16) so the filled window covers the seam.
+        radius: Tokens.rounding.large
+        color: "transparent"
         clip: true
 
         Column {
@@ -216,8 +215,9 @@ FloatingWindow {
 
                 Text {
                     id: bannerText
-                    anchors.fill: parent
-                    anchors.margins: Tokens.padding.small
+                    width: parent.width - Tokens.padding.small * 2
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
                     text: win.engine.error
                     color: win.palette.colours.onErrorContainer
                     font: Tokens.font.body.small

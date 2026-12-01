@@ -20,8 +20,14 @@ Rectangle {
     property bool tonal: false
     signal clicked()
 
-    implicitHeight: Math.max(row.implicitHeight + Tokens.padding.small * 2, Tokens.font.body.small.pointSize * 2.4)
-    implicitWidth: row.implicitWidth + Tokens.padding.medium * 2
+    readonly property bool iconOnly: root.text === "" && root.icon !== ""
+
+    // Even height and square footprint for icon-only, like Caelestia's IconButton.
+    implicitHeight: {
+        const h = row.implicitHeight + Tokens.padding.small * 2;
+        return h % 2 !== 0 ? h + 1 : h;
+    }
+    implicitWidth: root.iconOnly ? root.implicitHeight : row.implicitWidth + Tokens.padding.medium * 2
     radius: Tokens.rounding.full
     color: {
         if (!root.ready)
@@ -49,10 +55,9 @@ Rectangle {
         anchors.centerIn: parent
         spacing: Tokens.spacing.small
 
-        Text {
+        CsIcon {
             visible: root.icon !== ""
             text: root.icon
-            font: Tokens.font.icon.small
             color: root.primary ? root.palette.colours.onPrimary : root.danger ? root.palette.colours.onError : root.tonal ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurface
         }
 

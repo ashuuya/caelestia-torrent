@@ -104,9 +104,9 @@ CsDialog {
                         anchors.leftMargin: Tokens.padding.small
                         spacing: Tokens.spacing.small
 
-                        Text {
+                        CsIcon {
                             text: modelData.dir ? "folder" : "description"
-                            font: Tokens.font.icon.small
+                            fontStyle: Tokens.font.icon.small
                             color: root.palette.colours.onSurfaceVariant
                         }
 
