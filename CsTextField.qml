@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Frameless text input with MD3 surface colours.
+// MD3 filled text field: tonal surface, bottom line, floating label.
 
 import QtQuick
 import Caelestia.Config
@@ -10,25 +10,31 @@ Rectangle {
     id: root
 
     readonly property var palette: CaelestiaPalette.Palette
+    readonly property bool floating: input.activeFocus || input.text !== ""
 
     property alias text: input.text
     property string placeholder: ""
     property bool password: false
     signal accepted()
 
-    implicitHeight: input.implicitHeight + Tokens.padding.small * 2
+    implicitHeight: Math.ceil(input.implicitHeight + Tokens.padding.large * 2)
     implicitWidth: Tokens.font.body.medium.pointSize * 24
-    radius: Tokens.rounding.medium
-    color: root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
-    border.width: input.activeFocus ? 2 : 1
-    border.color: input.activeFocus ? root.palette.colours.primary : root.palette.layer(root.palette.colours.outlineVariant, 1)
+    radius: Tokens.rounding.small
+    color: root.palette.layer(root.palette.colours.surfaceContainerHighest, 1)
+    clip: true
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: input.forceActiveFocus()
+    }
 
     TextInput {
         id: input
 
         anchors.fill: parent
-        anchors.leftMargin: Tokens.padding.medium
-        anchors.rightMargin: Tokens.padding.medium
+        anchors.leftMargin: Tokens.padding.large
+        anchors.rightMargin: Tokens.padding.large
+        anchors.topMargin: Tokens.padding.small
         verticalAlignment: TextInput.AlignVCenter
         color: root.palette.colours.onSurface
         selectionColor: root.palette.colours.primary
@@ -37,13 +43,51 @@ Rectangle {
         echoMode: root.password ? TextInput.Password : TextInput.Normal
         clip: true
         onAccepted: root.accepted()
+    }
 
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: input.text === "" && !input.activeFocus
-            text: root.placeholder
-            color: root.palette.colours.onSurfaceVariant
-            font: input.font
+    Text {
+        id: label
+
+        anchors.left: parent.left
+        anchors.leftMargin: Tokens.padding.large
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: root.floating ? Tokens.padding.small - (parent.height - implicitHeight) / 2 : 0
+        text: root.placeholder
+        color: input.activeFocus ? root.palette.colours.primary : root.palette.colours.onSurfaceVariant
+        font: root.floating ? Tokens.font.label.small : Tokens.font.body.medium
+
+        Behavior on anchors.verticalCenterOffset {
+            NumberAnimation {
+                duration: Tokens.anim.durations.expressiveFastEffects
+                easing: Tokens.anim.standard
+            }
+        }
+
+        Behavior on color {
+            ColorAnimation {
+                duration: Tokens.anim.durations.normal
+            }
+        }
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: input.activeFocus ? 2 : 1
+        color: input.activeFocus ? root.palette.colours.primary : root.palette.colours.onSurfaceVariant
+
+        Behavior on height {
+            NumberAnimation {
+                duration: Tokens.anim.durations.normal
+                easing: Tokens.anim.standard
+            }
+        }
+
+        Behavior on color {
+            ColorAnimation {
+                duration: Tokens.anim.durations.normal
+            }
         }
     }
 }

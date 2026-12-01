@@ -19,6 +19,9 @@ Text {
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
 
+    // Shell renders icons natively; without this the FILL axis is ignored and glyphs stay outlined.
+    renderType: Text.NativeRendering
+
     // Glyphs sit high in the em box; shell nudges them down one pixel.
     transform: Translate {
         y: 1

@@ -48,9 +48,41 @@ Rectangle {
     }
 
     Column {
+        anchors.centerIn: parent
+        width: parent.width - Tokens.padding.large * 2
+        spacing: Tokens.spacing.medium
+        visible: root.hash === ""
+
+        CsIcon {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "download"
+            color: root.palette.colours.onSurfaceVariant
+            fontStyle: Tokens.font.icon.large
+        }
+
+        Text {
+            width: parent.width
+            text: "Выберите торрент"
+            color: root.palette.colours.onSurface
+            font: Tokens.font.title.small
+            horizontalAlignment: Text.AlignHCenter
+        }
+
+        Text {
+            width: parent.width
+            text: "Свойства, файлы и скорости появятся здесь."
+            color: root.palette.colours.onSurfaceVariant
+            font: Tokens.font.body.small
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+        }
+    }
+
+    Column {
         anchors.fill: parent
         anchors.margins: Tokens.padding.large
         spacing: Tokens.spacing.medium
+        visible: root.hash !== ""
 
         Row {
             width: parent.width

@@ -231,7 +231,7 @@ FloatingWindow {
                 id: toolbarRow
 
                 width: parent.width
-                height: searchField.height
+                height: Tokens.padding.large * 3
                 spacing: Tokens.spacing.small
 
                 CsButton {
@@ -266,10 +266,10 @@ FloatingWindow {
                     height: 1
                 }
 
-                CsTextField {
+                CsSearchBar {
                     id: searchField
                     width: Tokens.font.body.medium.pointSize * 20
-                    height: Tokens.font.body.small.pointSize * 2.4
+                    height: parent.height
                     placeholder: "Поиск по имени"
                     onTextChanged: win.query = searchField.text
                 }
@@ -285,7 +285,7 @@ FloatingWindow {
                 Rectangle {
                     id: listPane
 
-                    width: win.selectedHash === "" ? parent.width : parent.width - win.detailWidth - Tokens.spacing.medium
+                    width: parent.width - win.detailWidth - Tokens.spacing.medium
                     height: parent.height
                     radius: Tokens.rounding.extraLarge
                     color: win.palette.layer(win.palette.colours.surfaceContainerLow, 1)
@@ -323,7 +323,6 @@ FloatingWindow {
                 }
 
                 DetailPanel {
-                    visible: win.selectedHash !== ""
                     width: win.detailWidth
                     height: parent.height
                     engine: win.engine
