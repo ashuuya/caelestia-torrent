@@ -178,7 +178,7 @@ FloatingWindow {
 
             readonly property real outer: Tokens.rounding.large
             readonly property real inner: Tokens.rounding.extraSmall
-            readonly property real px: layout.x + listPane.x + listPane.width + Tokens.spacing.medium
+            readonly property real px: layout.x + rightColumn.x
             readonly property real py: layout.y + bodyRow.y
             readonly property real pw: win.detailWidth
             readonly property real ph: bodyRow.height
@@ -219,66 +219,30 @@ FloatingWindow {
             spacing: Tokens.spacing.medium
 
             Row {
-                id: headerRow
+                id: topRow
 
                 width: parent.width
-                height: Math.max(titleText.implicitHeight, titleRowButtons.height)
+                height: Tokens.padding.large * 3
 
-                Text {
-                    id: titleText
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Caelestia Torrent"
-                    color: win.paletteReady ? win.palette.colours.onSurface : "transparent"
-                    font: Tokens.font.title.large
+                CsSearchBar {
+                    id: searchField
+                    width: Math.min(parent.width - hideButton.width - Tokens.spacing.small, Tokens.font.body.medium.pointSize * 28)
+                    height: parent.height
+                    placeholder: "Поиск по имени"
+                    onTextChanged: win.query = searchField.text
                 }
 
                 Item {
-                    width: Math.max(0, parent.width - titleText.width - titleRowButtons.width - Tokens.spacing.small)
+                    width: Math.max(0, parent.width - searchField.width - hideButton.width)
                     height: 1
                 }
 
-                Row {
-                    id: titleRowButtons
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Tokens.spacing.small
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: `↓ ${Format.speed(win.engine.transfer.dl_info_speed || 0)}   ↑ ${Format.speed(win.engine.transfer.up_info_speed || 0)}`
-                        color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
-                        font: Tokens.font.label.medium
-                    }
-
-                    CsButton {
-                        icon: "pause"
-                        implicitWidth: implicitHeight
-                        onClicked: win.engine.pauseAll()
-                    }
-
-                    CsButton {
-                        icon: "play_arrow"
-                        implicitWidth: implicitHeight
-                        onClicked: win.engine.resumeAll()
-                    }
-
-                    CsButton {
-                        icon: "add"
-                        primary: true
-                        onClicked: addDialog.open = true
-                    }
-
-                    CsButton {
-                        icon: "settings"
-                        implicitWidth: implicitHeight
-                        onClicked: settingsDialog.openWith()
-                    }
-
-                    CsButton {
-                        icon: "expand_more"
-                        implicitWidth: implicitHeight
-                        onClicked: win.hideWindow()
-                    }
+                CsButton {
+                    id: hideButton
+                    height: parent.height
+                    implicitWidth: implicitHeight
+                    icon: "expand_more"
+                    onClicked: win.hideWindow()
                 }
             }
 
@@ -304,106 +268,164 @@ FloatingWindow {
             }
 
             Row {
-                id: toolbarRow
-
-                width: parent.width
-                height: Tokens.padding.large * 3
-                spacing: Tokens.spacing.small
-
-                CsButton {
-                    id: filterAll
-                    text: "Все"
-                    primary: win.filterMode === "all"
-                    tonal: win.filterMode !== "all"
-                    height: parent.height
-                    onClicked: win.filterMode = "all"
-                }
-
-                CsButton {
-                    id: filterDl
-                    text: "Качаются"
-                    primary: win.filterMode === "downloading"
-                    tonal: win.filterMode !== "downloading"
-                    height: parent.height
-                    onClicked: win.filterMode = "downloading"
-                }
-
-                CsButton {
-                    id: filterDone
-                    text: "Завершены"
-                    primary: win.filterMode === "completed"
-                    tonal: win.filterMode !== "completed"
-                    height: parent.height
-                    onClicked: win.filterMode = "completed"
-                }
-
-                Item {
-                    width: Math.max(0, parent.width - filterAll.width - filterDl.width - filterDone.width - searchField.width - 4 * Tokens.spacing.small)
-                    height: 1
-                }
-
-                CsSearchBar {
-                    id: searchField
-                    width: Tokens.font.body.medium.pointSize * 20
-                    height: parent.height
-                    placeholder: "Поиск по имени"
-                    onTextChanged: win.query = searchField.text
-                }
-            }
-
-            Row {
                 id: bodyRow
 
                 width: parent.width
-                height: Math.max(0, parent.height - headerRow.height - errorBanner.height - toolbarRow.height - 3 * Tokens.spacing.medium)
+                height: Math.max(0, parent.height - topRow.height - errorBanner.height - 2 * Tokens.spacing.medium)
                 spacing: Tokens.spacing.medium
 
-                Rectangle {
-                    id: listPane
+                Column {
+                    id: leftColumn
 
                     width: parent.width - win.detailWidth - Tokens.spacing.medium
                     height: parent.height
-                    radius: Tokens.rounding.large
-                    color: "transparent"
-                    clip: true
+                    spacing: Tokens.spacing.small
 
-                    ListView {
-                        id: list
+                    Row {
+                        id: toolbarRow
 
-                        anchors.fill: parent
-                        anchors.margins: Tokens.spacing.extraSmall
-                        clip: true
-                        spacing: Tokens.spacing.extraSmall
-                        model: win.filtered ? filteredModel : win.engine.model
+                        width: parent.width
+                        height: Tokens.padding.large * 3
+                        spacing: Tokens.spacing.small
 
-                        delegate: TorrentRow {
-                            width: list.width
-                            selected: win.selectedHash === hash
-                            onActivated: win.selectedHash = win.selectedHash === hash ? "" : hash
-                            onToggleClicked: paused ? win.engine.resume(hash) : win.engine.pause(hash)
-                            onDeleteClicked: {
-                                deleteDialog.targetHash = hash;
-                                deleteDialog.targetName = name;
-                                deleteDialog.open = true;
-                            }
+                        CsButton {
+                            id: filterAll
+                            text: "Все"
+                            primary: win.filterMode === "all"
+                            tonal: win.filterMode !== "all"
+                            height: parent.height
+                            onClicked: win.filterMode = "all"
                         }
 
+                        CsButton {
+                            id: filterDl
+                            text: "Качаются"
+                            primary: win.filterMode === "downloading"
+                            tonal: win.filterMode !== "downloading"
+                            height: parent.height
+                            onClicked: win.filterMode = "downloading"
+                        }
+
+                        CsButton {
+                            id: filterDone
+                            text: "Завершены"
+                            primary: win.filterMode === "completed"
+                            tonal: win.filterMode !== "completed"
+                            height: parent.height
+                            onClicked: win.filterMode = "completed"
+                        }
+                    }
+
+                    Rectangle {
+                        id: listPane
+
+                        width: parent.width
+                        height: Math.max(0, parent.height - toolbarRow.height - speedRow.height - 2 * Tokens.spacing.small)
+                        radius: Tokens.rounding.large
+                        color: "transparent"
+                        clip: true
+
+                        CsFadeListView {
+                            id: list
+
+                            anchors.fill: parent
+                            anchors.margins: Tokens.spacing.extraSmall
+                            spacing: Tokens.spacing.extraSmall
+                            model: win.filtered ? filteredModel : win.engine.model
+
+                            delegate: TorrentRow {
+                                width: list.width
+                                selected: win.selectedHash === hash
+                                onActivated: win.selectedHash = win.selectedHash === hash ? "" : hash
+                                onToggleClicked: paused ? win.engine.resume(hash) : win.engine.pause(hash)
+                                onDeleteClicked: {
+                                    deleteDialog.targetHash = hash;
+                                    deleteDialog.targetName = name;
+                                    deleteDialog.open = true;
+                                }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: list.count === 0
+                                text: win.engine.running ? "Пока пусто. Добавьте magnet-ссылку или .torrent." : "Движок не запущен."
+                                color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
+                                font: Tokens.font.body.medium
+                            }
+                        }
+                    }
+
+                    Row {
+                        id: speedRow
+
+                        width: parent.width
+                        height: speedText.implicitHeight
+
                         Text {
-                            anchors.centerIn: parent
-                            visible: list.count === 0
-                            text: win.engine.running ? "Пока пусто. Добавьте magnet-ссылку или .torrent." : "Движок не запущен."
+                            id: speedText
+                            text: `↓ ${Format.speed(win.engine.transfer.dl_info_speed || 0)}   ↑ ${Format.speed(win.engine.transfer.up_info_speed || 0)}`
                             color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
-                            font: Tokens.font.body.medium
+                            font: Tokens.font.label.medium
                         }
                     }
                 }
 
-                DetailPanel {
+                Column {
+                    id: rightColumn
+
                     width: win.detailWidth
                     height: parent.height
-                    engine: win.engine
-                    hash: win.selectedHash
-                    onClosed: win.selectedHash = ""
+                    spacing: Tokens.spacing.small
+
+                    Item {
+                        id: detailActions
+
+                        width: parent.width
+                        height: Tokens.padding.large * 3
+
+                        Row {
+                            anchors.right: parent.right
+                            height: parent.height
+                            spacing: Tokens.spacing.small
+
+                            CsButton {
+                                icon: "pause"
+                                height: parent.height
+                                implicitWidth: implicitHeight
+                                onClicked: win.engine.pauseAll()
+                            }
+
+                            CsButton {
+                                icon: "play_arrow"
+                                height: parent.height
+                                implicitWidth: implicitHeight
+                                onClicked: win.engine.resumeAll()
+                            }
+
+                            CsButton {
+                                icon: "add"
+                                primary: true
+                                height: parent.height
+                                implicitWidth: implicitHeight
+                                onClicked: addDialog.open = true
+                            }
+
+                            CsButton {
+                                icon: "settings"
+                                height: parent.height
+                                implicitWidth: implicitHeight
+                                onClicked: settingsDialog.openWith()
+                            }
+                        }
+                    }
+
+                    DetailPanel {
+                        width: parent.width
+                        height: Math.max(0, parent.height - detailActions.height - Tokens.spacing.small)
+                        engine: win.engine
+                        hash: win.selectedHash
+                        onClosed: win.selectedHash = ""
+                    }
                 }
             }
         }
