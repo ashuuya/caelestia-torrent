@@ -3,6 +3,7 @@
 // Main frameless window: torrent list, details, add/settings dialogs.
 
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Caelestia.Config
@@ -25,6 +26,7 @@ FloatingWindow {
     property string query: ""
     property string selectedHash: ""
     property string fatalMessage: ""
+    property string pendingUrl: ""
 
     signal quitRequested()
     signal hideRequested()
@@ -58,6 +60,32 @@ FloatingWindow {
 
     function notify(summary, body) {
         Quickshell.execDetached(["notify-send", "-a", "Caelestia Torrent", "-i", "caelestia-torrent", summary, body]);
+    }
+
+    // Magnet links and .torrent files arrive from the desktop entry or a
+    // second launch while this instance is already running.
+    function handleExternalUrl(url) {
+        const value = String(url || "").trim();
+        if (value === "")
+            return;
+        if (!win.engine.running) {
+            win.pendingUrl = value;
+            win.showWindow();
+            return;
+        }
+        const lower = value.toLowerCase();
+        if (lower.startsWith("magnet:")) {
+            win.engine.addUrls(value);
+        } else if (lower.startsWith("file://")) {
+            const path = decodeURIComponent(value.substring(7));
+            if (path.toLowerCase().endsWith(".torrent"))
+                win.engine.addTorrentFile(path);
+        } else if (lower.endsWith(".torrent")) {
+            win.engine.addTorrentFile(value);
+        } else {
+            win.engine.addUrls(value);
+        }
+        win.showWindow();
     }
 
     function _mapRows() {
@@ -108,6 +136,14 @@ FloatingWindow {
         function onTorrentCompleted(torrent): void {
             win.notify("Загрузка завершена", torrent.name);
         }
+
+        function onRunningChanged(): void {
+            if (win.engine.running && win.pendingUrl !== "") {
+                const url = win.pendingUrl;
+                win.pendingUrl = "";
+                win.handleExternalUrl(url);
+            }
+        }
     }
 
     Timer {
@@ -131,15 +167,55 @@ FloatingWindow {
         // Compositor rounds at 15; keep the client radius at large (16) so the filled window covers the seam.
         radius: Tokens.rounding.large
         color: "transparent"
-        border.width: 1
-        border.color: win.paletteReady ? win.palette.layer(win.palette.colours.outlineVariant, 1) : "transparent"
         clip: true
+
+        // Nexus-style chrome: header, toolbar and the list are one dense
+        // surface; the details page is a transparent hole inset from the edges.
+        Shape {
+            id: chrome
+
+            anchors.fill: parent
+
+            readonly property real outer: Tokens.rounding.large
+            readonly property real inner: Tokens.rounding.extraSmall
+            readonly property real px: layout.x + listPane.x + listPane.width + Tokens.spacing.medium
+            readonly property real py: layout.y + bodyRow.y
+            readonly property real pw: win.detailWidth
+            readonly property real ph: bodyRow.height
+
+            ShapePath {
+                fillColor: win.paletteReady ? win.palette.layer(win.palette.colours.surfaceContainerLow, 1) : "transparent"
+                strokeWidth: 0
+                fillRule: ShapePath.OddEvenFill
+
+                startX: chrome.outer
+                startY: 0
+                PathLine { x: win.width - chrome.outer; y: 0 }
+                PathArc { x: win.width; y: chrome.outer; radiusX: chrome.outer; radiusY: chrome.outer }
+                PathLine { x: win.width; y: win.height - chrome.outer }
+                PathArc { x: win.width - chrome.outer; y: win.height; radiusX: chrome.outer; radiusY: chrome.outer }
+                PathLine { x: chrome.outer; y: win.height }
+                PathArc { x: 0; y: win.height - chrome.outer; radiusX: chrome.outer; radiusY: chrome.outer }
+                PathLine { x: 0; y: chrome.outer }
+                PathArc { x: chrome.outer; y: 0; radiusX: chrome.outer; radiusY: chrome.outer }
+
+                PathLine { x: chrome.px + chrome.inner; y: chrome.py }
+                PathLine { x: chrome.px + chrome.pw - chrome.inner; y: chrome.py }
+                PathArc { x: chrome.px + chrome.pw; y: chrome.py + chrome.inner; radiusX: chrome.inner; radiusY: chrome.inner }
+                PathLine { x: chrome.px + chrome.pw; y: chrome.py + chrome.ph - chrome.inner }
+                PathArc { x: chrome.px + chrome.pw - chrome.inner; y: chrome.py + chrome.ph; radiusX: chrome.inner; radiusY: chrome.inner }
+                PathLine { x: chrome.px + chrome.inner; y: chrome.py + chrome.ph }
+                PathArc { x: chrome.px; y: chrome.py + chrome.ph - chrome.inner; radiusX: chrome.inner; radiusY: chrome.inner }
+                PathLine { x: chrome.px; y: chrome.py + chrome.inner }
+                PathArc { x: chrome.px + chrome.inner; y: chrome.py; radiusX: chrome.inner; radiusY: chrome.inner }
+            }
+        }
 
         Column {
             id: layout
 
             anchors.fill: parent
-            anchors.margins: Tokens.padding.large
+            anchors.margins: Tokens.spacing.medium
             spacing: Tokens.spacing.medium
 
             Row {
@@ -287,8 +363,8 @@ FloatingWindow {
 
                     width: parent.width - win.detailWidth - Tokens.spacing.medium
                     height: parent.height
-                    radius: Tokens.rounding.extraLarge
-                    color: win.palette.layer(win.palette.colours.surfaceContainerLow, 1)
+                    radius: Tokens.rounding.large
+                    color: "transparent"
                     clip: true
 
                     ListView {

@@ -20,6 +20,10 @@ Item {
     anchors.fill: parent
     z: 100
 
+    // Every dialog closes through this signal; keep `open` in sync so the
+    // backdrop click and the close button actually dismiss the modal.
+    onClosed: root.open = false
+
     Rectangle {
         anchors.fill: parent
         color: Qt.alpha(root.palette.colours.scrim, 0.45)

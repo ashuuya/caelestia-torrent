@@ -38,8 +38,8 @@ Rectangle {
         if (root.danger)
             return root.palette.colours.error;
         if (root.tonal)
-            return root.palette.layer(root.palette.colours.secondaryContainer, 1);
-        return root.palette.layer(root.palette.colours.surfaceContainerHigh, 1);
+            return root.palette.layer(root.palette.colours.secondaryContainer, 0);
+        return root.palette.layer(root.palette.colours.surfaceContainerHigh, 0);
     }
     opacity: root.enabled ? 1 : 0.4
 

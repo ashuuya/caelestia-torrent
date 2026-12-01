@@ -3,10 +3,24 @@
 # Wrapper: reuse the running instance when there is one.
 
 CONFIG="@CMAKE_INSTALL_PREFIX@/share/caelestia-torrent"
+TRAY="@CMAKE_INSTALL_PREFIX@/libexec/caelestia-torrent-tray"
+
+if [ "$#" -gt 0 ]; then
+    if qs -p "$CONFIG" ipc call -- caelestia-torrent show >/dev/null 2>&1; then
+        for url in "$@"; do
+            qs -p "$CONFIG" ipc call -- caelestia-torrent openUrl "$url" >/dev/null 2>&1
+        done
+        exit 0
+    fi
+    # The instance is not up yet: start it and let it pick the first argument.
+    export CAELESTIA_TORRENT_URL="$1"
+    export CAELESTIA_TORRENT_TRAY="$TRAY"
+    exec qs -p "$CONFIG"
+fi
 
 if qs -p "$CONFIG" ipc call -- caelestia-torrent show >/dev/null 2>&1; then
     exit 0
 fi
 
-export CAELESTIA_TORRENT_TRAY="@CMAKE_INSTALL_PREFIX@/libexec/caelestia-torrent-tray"
+export CAELESTIA_TORRENT_TRAY="$TRAY"
 exec qs -p "$CONFIG"

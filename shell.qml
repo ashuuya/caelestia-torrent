@@ -12,6 +12,7 @@ ShellRoot {
 
     readonly property var palette: CaelestiaPalette.Palette
     property bool _quitting: false
+    property string _pendingUrl: ""
 
     Settings {
         id: appSettings
@@ -28,6 +29,13 @@ ShellRoot {
         id: windowLoader
         active: root.palette.ready
         sourceComponent: windowComponent
+        onLoaded: {
+            if (root._pendingUrl !== "") {
+                const url = root._pendingUrl;
+                root._pendingUrl = "";
+                item.handleExternalUrl(url);
+            }
+        }
     }
 
     Component {
@@ -56,6 +64,13 @@ ShellRoot {
         function toggle(): void {
             if (windowLoader.item)
                 windowLoader.item.toggleWindow();
+        }
+
+        function openUrl(url: string): void {
+            if (windowLoader.item)
+                windowLoader.item.handleExternalUrl(url);
+            else
+                root._pendingUrl = url;
         }
 
         function pauseAll(): void {
@@ -98,5 +113,10 @@ ShellRoot {
         onTriggered: root.exitProcess()
     }
 
-    Component.onCompleted: engineBackend.init()
+    Component.onCompleted: {
+        engineBackend.init();
+        const url = Quickshell.env("CAELESTIA_TORRENT_URL");
+        if (url)
+            root._pendingUrl = url;
+    }
 }
