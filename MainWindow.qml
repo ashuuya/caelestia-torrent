@@ -131,6 +131,8 @@ FloatingWindow {
         // Compositor rounds at 15; keep the client radius at large (16) so the filled window covers the seam.
         radius: Tokens.rounding.large
         color: "transparent"
+        border.width: 1
+        border.color: win.paletteReady ? win.palette.layer(win.palette.colours.outlineVariant, 1) : "transparent"
         clip: true
 
         Column {
@@ -280,33 +282,43 @@ FloatingWindow {
                 height: Math.max(0, parent.height - headerRow.height - errorBanner.height - toolbarRow.height - 3 * Tokens.spacing.medium)
                 spacing: Tokens.spacing.medium
 
-                ListView {
-                    id: list
+                Rectangle {
+                    id: listPane
 
                     width: win.selectedHash === "" ? parent.width : parent.width - win.detailWidth - Tokens.spacing.medium
                     height: parent.height
+                    radius: Tokens.rounding.extraLarge
+                    color: win.palette.layer(win.palette.colours.surfaceContainerLow, 1)
                     clip: true
-                    spacing: Tokens.spacing.extraSmall
-                    model: win.filtered ? filteredModel : win.engine.model
 
-                    delegate: TorrentRow {
-                        width: list.width
-                        selected: win.selectedHash === hash
-                        onActivated: win.selectedHash = win.selectedHash === hash ? "" : hash
-                        onToggleClicked: paused ? win.engine.resume(hash) : win.engine.pause(hash)
-                        onDeleteClicked: {
-                            deleteDialog.targetHash = hash;
-                            deleteDialog.targetName = name;
-                            deleteDialog.open = true;
+                    ListView {
+                        id: list
+
+                        anchors.fill: parent
+                        anchors.margins: Tokens.spacing.extraSmall
+                        clip: true
+                        spacing: Tokens.spacing.extraSmall
+                        model: win.filtered ? filteredModel : win.engine.model
+
+                        delegate: TorrentRow {
+                            width: list.width
+                            selected: win.selectedHash === hash
+                            onActivated: win.selectedHash = win.selectedHash === hash ? "" : hash
+                            onToggleClicked: paused ? win.engine.resume(hash) : win.engine.pause(hash)
+                            onDeleteClicked: {
+                                deleteDialog.targetHash = hash;
+                                deleteDialog.targetName = name;
+                                deleteDialog.open = true;
+                            }
                         }
-                    }
 
-                    Text {
-                        anchors.centerIn: parent
-                        visible: list.count === 0
-                        text: win.engine.running ? "Пока пусто. Добавьте magnet-ссылку или .torrent." : "Движок не запущен."
-                        color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
-                        font: Tokens.font.body.medium
+                        Text {
+                            anchors.centerIn: parent
+                            visible: list.count === 0
+                            text: win.engine.running ? "Пока пусто. Добавьте magnet-ссылку или .torrent." : "Движок не запущен."
+                            color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
+                            font: Tokens.font.body.medium
+                        }
                     }
                 }
 

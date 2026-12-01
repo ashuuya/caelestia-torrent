@@ -21,7 +21,7 @@ Rectangle {
     signal closed()
 
     radius: Tokens.rounding.large
-    color: root.palette.layer(root.palette.colours.surfaceContainer, 1)
+    color: "transparent"
     clip: true
 
     function refresh() {
