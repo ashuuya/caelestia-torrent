@@ -38,7 +38,8 @@ Item {
         id: card
 
         anchors.centerIn: parent
-        width: Math.min(Tokens.font.body.medium.pointSize * 34, parent.width - Tokens.padding.extraLarge * 4)
+        // MD3 basic dialog: up to 560 dp wide.
+        width: Math.min(Tokens.font.body.medium.pointSize * 40, parent.width - Tokens.padding.extraLarge * 4)
         height: column.implicitHeight + Tokens.padding.extraLarge * 2
         radius: Tokens.rounding.extraLarge
         color: root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
@@ -68,7 +69,9 @@ Item {
 
                 CsButton {
                     id: closeButton
+                    flat: true
                     icon: "close"
+                    iconFill: 0
                     implicitWidth: implicitHeight
                     onClicked: root.closed()
                 }

@@ -119,18 +119,11 @@ Rectangle {
             }
         }
 
-        Rectangle {
+        CsProgressBar {
             width: parent.width
-            height: Tokens.padding.extraSmall
-            radius: Tokens.rounding.full
-            color: root.palette.layer(root.palette.colours.surfaceContainerHighest, 1)
-
-            Rectangle {
-                width: parent.width * Math.max(0, Math.min(1, root.torrent ? root.torrent.progress : 0))
-                height: parent.height
-                radius: parent.radius
-                color: root.palette.colours.primary
-            }
+            value: root.torrent ? root.torrent.progress : 0
+            wavy: root.torrent !== null && (root.torrent.dlspeed > 0 || root.torrent.upspeed > 0)
+            downloading: root.torrent !== null && root.torrent.dlspeed > 0
         }
 
         Flickable {
@@ -149,67 +142,197 @@ Rectangle {
 
                 Repeater {
                     model: [
-                        ["Прогресс", root.torrent ? Format.percent(root.torrent.progress) : "—"],
-                        ["Размер", root.torrent ? Format.bytes(root.torrent.size) : "—"],
-                        ["Скачано", root.props.total_downloaded !== undefined ? Format.bytes(root.props.total_downloaded) : "—"],
-                        ["Отдано", root.props.total_uploaded !== undefined ? Format.bytes(root.props.total_uploaded) : "—"],
-                        ["Скорость", root.torrent ? `↓ ${Format.speed(root.torrent.dlspeed)} · ↑ ${Format.speed(root.torrent.upspeed)}` : "—"],
-                        ["Осталось", root.torrent ? Format.eta(root.torrent.eta) : "—"],
-                        ["Сиды / пиры", root.torrent ? `${root.props.seeds ?? "-"} / ${root.props.peers ?? "-"} · подключено ${root.torrent.num_seeds} / ${root.torrent.num_leechs}` : "—"],
-                        ["Каталог", root.torrent ? root.torrent.save_path : "—"]
+                        {
+                            title: "Обзор",
+                            rows: [
+                                ["Прогресс", root.torrent ? Format.percent(root.torrent.progress) : "—"],
+                                ["Размер", root.torrent ? Format.bytes(root.torrent.size) : "—"],
+                                ["Скачано", root.props.total_downloaded !== undefined ? Format.bytes(root.props.total_downloaded) : "—"],
+                                ["Отдано", root.props.total_uploaded !== undefined ? Format.bytes(root.props.total_uploaded) : "—"]
+                            ]
+                        },
+                        {
+                            title: "Передача",
+                            rows: [
+                                ["Скорость", root.torrent ? `↓ ${Format.speed(root.torrent.dlspeed)} · ↑ ${Format.speed(root.torrent.upspeed)}` : "—"],
+                                ["Осталось", root.torrent ? Format.eta(root.torrent.eta) : "—"],
+                                ["Сиды / пиры", root.torrent ? `${root.props.seeds ?? "-"} / ${root.props.peers ?? "-"} · подключено ${root.torrent.num_seeds} / ${root.torrent.num_leechs}` : "—"]
+                            ]
+                        },
+                        {
+                            title: "Хранение",
+                            rows: [
+                                ["Каталог", root.torrent ? root.torrent.save_path : "—"]
+                            ]
+                        }
                     ]
 
-                    Row {
+                    Column {
+                        required property var modelData
+
                         width: details.width
                         spacing: Tokens.spacing.small
 
-                        required property var modelData
-
                         Text {
-                            width: details.width * 0.34
-                            text: modelData[0]
+                            leftPadding: Tokens.padding.small
+                            text: modelData.title
                             color: root.palette.colours.onSurfaceVariant
-                            font: Tokens.font.label.small
+                            font: Tokens.font.label.medium
                         }
 
-                        Text {
-                            width: details.width * 0.66 - Tokens.spacing.small
-                            text: modelData[1]
-                            color: root.palette.colours.onSurface
-                            font: Tokens.font.body.small
-                            elide: Text.ElideMiddle
+                        Rectangle {
+                            width: parent.width
+                            height: sectionRows.implicitHeight + Tokens.padding.extraSmall * 2
+                            radius: Tokens.rounding.large
+                            color: root.palette.layer(root.palette.colours.surfaceContainerLow, 1)
+
+                            Column {
+                                id: sectionRows
+
+                                anchors.top: parent.top
+                                anchors.topMargin: Tokens.padding.extraSmall
+                                width: parent.width
+
+                                Repeater {
+                                    id: sectionRowsRepeater
+
+                                    model: modelData.rows
+
+                                    delegate: Item {
+                                        id: infoRow
+
+                                        required property var modelData
+                                        required property int index
+
+                                        width: sectionRows.width
+                                        height: infoTexts.implicitHeight + Tokens.padding.medium * 2
+
+                                        Row {
+                                            id: infoTexts
+
+                                            x: Tokens.padding.medium
+                                            width: parent.width - Tokens.padding.medium * 2
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: Tokens.spacing.small
+
+                                            Text {
+                                                width: parent.width * 0.4
+                                                text: infoRow.modelData[0]
+                                                color: root.palette.colours.onSurfaceVariant
+                                                font: Tokens.font.label.small
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Text {
+                                                width: parent.width * 0.6 - Tokens.spacing.small
+                                                text: infoRow.modelData[1]
+                                                color: root.palette.colours.onSurface
+                                                font: Tokens.font.body.small
+                                                horizontalAlignment: Text.AlignRight
+                                                elide: Text.ElideMiddle
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            anchors.bottom: parent.bottom
+                                            anchors.left: parent.left
+                                            anchors.leftMargin: Tokens.padding.medium
+                                            width: parent.width - Tokens.padding.medium * 2
+                                            height: 1
+                                            visible: index < sectionRowsRepeater.count - 1
+                                            color: root.palette.layer(root.palette.colours.outlineVariant, 1)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
 
-                Text {
-                    topPadding: Tokens.spacing.medium
-                    text: `Файлы · ${root.files.length}`
-                    color: root.palette.colours.onSurface
-                    font: Tokens.font.title.small
-                }
+                Column {
+                    width: details.width
+                    spacing: Tokens.spacing.small
 
-                Repeater {
-                    model: root.files
+                    Text {
+                        leftPadding: Tokens.padding.small
+                        text: `Файлы · ${root.files.length}`
+                        color: root.palette.colours.onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
 
+                    // Multi-select segmented list: each file is its own segment;
+                    // clicking toggles whether it is downloaded.
                     Column {
-                        width: details.width
-                        spacing: Tokens.spacing.extraSmall
+                        id: fileRows
 
-                        required property var modelData
+                        width: parent.width
+                        spacing: Tokens.spacing.extraSmall / 2
+                        visible: root.files.length > 0
 
-                        Text {
-                            width: parent.width
-                            text: modelData.name
-                            color: root.palette.colours.onSurface
-                            font: Tokens.font.body.small
-                            elide: Text.ElideMiddle
-                        }
+                        Repeater {
+                            model: root.files
 
-                        Text {
-                            text: `${Format.bytes(modelData.size)} · ${Format.percent(modelData.progress)}`
-                            color: root.palette.colours.onSurfaceVariant
-                            font: Tokens.font.label.small
+                            delegate: Rectangle {
+                                id: fileRow
+
+                                required property var modelData
+                                required property int index
+
+                                readonly property bool skipped: root.files[index].priority === 0
+                                readonly property bool first: index === 0
+                                readonly property bool last: index === root.files.length - 1
+                                readonly property real corner: Tokens.rounding.small
+                                readonly property real outerCorner: Tokens.rounding.large
+
+                                width: fileRows.width
+                                height: fileColumn.implicitHeight + Tokens.padding.small * 2
+                                topLeftRadius: fileRow.first ? fileRow.outerCorner : fileRow.corner
+                                topRightRadius: fileRow.first ? fileRow.outerCorner : fileRow.corner
+                                bottomLeftRadius: fileRow.last ? fileRow.outerCorner : fileRow.corner
+                                bottomRightRadius: fileRow.last ? fileRow.outerCorner : fileRow.corner
+                                color: skipped ? root.palette.layer(root.palette.colours.surfaceContainerLow, 0.5) : root.palette.layer(root.palette.colours.surfaceContainerLow, 1)
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.engine.setFilePriority(root.hash, [fileRow.index], fileRow.skipped ? 1 : 0)
+                                }
+
+                                Row {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Tokens.padding.medium
+                                    anchors.rightMargin: Tokens.padding.medium
+                                    spacing: Tokens.spacing.small
+
+                                    CsIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: fileRow.skipped ? "check_box_outline_blank" : "check_box"
+                                        color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                                    }
+
+                                    Column {
+                                        id: fileColumn
+
+                                        width: parent.width - parent.spacing - Tokens.font.icon.medium.pointSize
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: Tokens.spacing.extraSmall / 2
+
+                                        Text {
+                                            width: parent.width
+                                            text: fileRow.modelData.name
+                                            color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.onSurface
+                                            font: Tokens.font.body.small
+                                            elide: Text.ElideMiddle
+                                        }
+
+                                        Text {
+                                            text: `${Format.bytes(fileRow.modelData.size)} · ${Format.percent(fileRow.modelData.progress)}`
+                                            color: root.palette.colours.onSurfaceVariant
+                                            font: Tokens.font.label.small
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

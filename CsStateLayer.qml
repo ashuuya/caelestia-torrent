@@ -15,6 +15,11 @@ MouseArea {
 
     property color color: root.palette.colours.onSurface
     property real radius: parent && parent.radius !== undefined ? parent.radius : 0
+    // Split and connected shapes need corners that differ, like Caelestia's StateLayer.
+    property real topLeftRadius: root.radius
+    property real topRightRadius: root.radius
+    property real bottomLeftRadius: root.radius
+    property real bottomRightRadius: root.radius
     property bool shapeMorph: false
     property real stateOpacity: containsMouse && enabled ? 0.08 : 0
 
@@ -89,6 +94,10 @@ MouseArea {
 
         anchors.fill: parent
         radius: root.radius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
         color: root.color
         opacity: root.stateOpacity
 
@@ -132,48 +141,48 @@ MouseArea {
                 }
             }
 
-            startX: root.clamp(base.radius)
+            startX: root.clamp(root.radius)
             startY: 0
 
             PathLine {
-                x: root.width - root.clamp(base.radius)
+                x: root.width - root.clamp(root.radius)
                 y: 0
             }
             PathArc {
-                relativeX: root.clamp(base.radius)
-                relativeY: root.clamp(base.radius)
-                radiusX: root.clamp(base.radius)
-                radiusY: root.clamp(base.radius)
+                relativeX: root.clamp(root.radius)
+                relativeY: root.clamp(root.radius)
+                radiusX: root.clamp(root.radius)
+                radiusY: root.clamp(root.radius)
             }
             PathLine {
                 x: root.width
-                y: root.height - root.clamp(base.radius)
+                y: root.height - root.clamp(root.radius)
             }
             PathArc {
-                relativeX: -root.clamp(base.radius)
-                relativeY: root.clamp(base.radius)
-                radiusX: root.clamp(base.radius)
-                radiusY: root.clamp(base.radius)
+                relativeX: -root.clamp(root.radius)
+                relativeY: root.clamp(root.radius)
+                radiusX: root.clamp(root.radius)
+                radiusY: root.clamp(root.radius)
             }
             PathLine {
-                x: root.clamp(base.radius)
+                x: root.clamp(root.radius)
                 y: root.height
             }
             PathArc {
-                relativeX: -root.clamp(base.radius)
-                relativeY: -root.clamp(base.radius)
-                radiusX: root.clamp(base.radius)
-                radiusY: root.clamp(base.radius)
+                relativeX: -root.clamp(root.radius)
+                relativeY: -root.clamp(root.radius)
+                radiusX: root.clamp(root.radius)
+                radiusY: root.clamp(root.radius)
             }
             PathLine {
                 x: 0
-                y: root.clamp(base.radius)
+                y: root.clamp(root.radius)
             }
             PathArc {
-                x: root.clamp(base.radius)
+                x: root.clamp(root.radius)
                 y: 0
-                radiusX: root.clamp(base.radius)
-                radiusY: root.clamp(base.radius)
+                radiusX: root.clamp(root.radius)
+                radiusY: root.clamp(root.radius)
             }
         }
     }

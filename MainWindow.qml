@@ -3,9 +3,10 @@
 // Main frameless window: torrent list, details, add/settings dialogs.
 
 import QtQuick
-import QtQuick.Shapes
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
+import Caelestia.Blobs
 import Caelestia.Config
 import "extern/caelestia-palette" as CaelestiaPalette
 import "js/Format.js" as Format
@@ -19,12 +20,32 @@ FloatingWindow {
 
     readonly property var palette: CaelestiaPalette.Palette
     readonly property bool paletteReady: win.palette.ready
-    readonly property int detailWidth: Tokens.font.body.medium.pointSize * 26
+    readonly property int detailWidth: Math.round(win.width * 0.40)
+    readonly property color blobColour: win.paletteReady ? win.palette.layer(win.palette.colours.surfaceContainerLow, 1) : "transparent"
     readonly property bool filtered: filterMode !== "all" || query !== ""
+    readonly property var filterOptions: [
+        {
+            value: "all",
+            text: "Все",
+            icon: "list"
+        },
+        {
+            value: "downloading",
+            text: "Качаются",
+            icon: "downloading"
+        },
+        {
+            value: "completed",
+            text: "Завершены",
+            icon: "check_circle"
+        }
+    ]
 
     property string filterMode: "all"
     property string query: ""
     property string selectedHash: ""
+    // Shift-click builds a multi-selection; the toolbar acts on it.
+    property var multiSelection: []
     property string fatalMessage: ""
     property string pendingUrl: ""
 
@@ -32,9 +53,14 @@ FloatingWindow {
     signal hideRequested()
 
     title: "Caelestia Torrent"
-    implicitWidth: Tokens.font.body.medium.pointSize * 68
-    implicitHeight: Tokens.font.body.medium.pointSize * 44
-    minimumSize: Qt.size(Tokens.font.body.medium.pointSize * 46, Tokens.font.body.medium.pointSize * 30)
+    // Tokens and palette resolve per screen; without this the config falls back
+    // to defaults and colours come back undefined.
+    Config.screen: win.screen ? win.screen.name : ""
+    Tokens.screen: win.screen ? win.screen.name : ""
+    // Same opening size as the Caelestia settings window (Nexus).
+    implicitWidth: Math.round(implicitHeight * Tokens.sizes.nexus.ratio)
+    implicitHeight: Math.round((win.screen ? win.screen.height : 1440) * Tokens.sizes.nexus.heightMult)
+    minimumSize: Qt.size(Tokens.sizes.nexus.minWidth, Tokens.sizes.nexus.minHeight)
     color: win.paletteReady ? win.palette.layer(win.palette.colours.surface, 0) : "transparent"
     visible: true
 
@@ -116,6 +142,57 @@ FloatingWindow {
             filteredModel.append(win._rowProps(t));
     }
 
+    function listModel() {
+        return win.filtered ? filteredModel : win.engine.model;
+    }
+
+    function edgeRow(hash, last) {
+        const model = win.listModel();
+        if (model.count === 0)
+            return false;
+        return model.get(last ? model.count - 1 : 0).hash === hash;
+    }
+
+    function selectionIndex(hash) {
+        return win.multiSelection.indexOf(hash);
+    }
+
+    function toggleSelection(hash) {
+        const out = win.multiSelection.slice();
+        const i = out.indexOf(hash);
+        if (i >= 0)
+            out.splice(i, 1);
+        else
+            out.push(hash);
+        win.multiSelection = out;
+        win.selectedHash = out.length === 1 ? out[0] : "";
+    }
+
+    // Pause/resume respects what is on screen: the multi-selection first, then
+    // the active filter, and only then everything.
+    function bulkAction(stop) {
+        let hashes = win.multiSelection;
+        if (hashes.length === 0 && (win.filterMode !== "all" || win.query !== "")) {
+            const model = win.filtered ? filteredModel : win.engine.model;
+            hashes = [];
+            for (let i = 0; i < model.count; i++)
+                hashes.push(model.get(i).hash);
+        }
+        if (hashes.length === 0) {
+            if (stop)
+                win.engine.pauseAll();
+            else
+                win.engine.resumeAll();
+            return;
+        }
+        for (const hash of hashes) {
+            if (stop)
+                win.engine.pause(hash);
+            else
+                win.engine.resume(hash);
+        }
+    }
+
     onFilterModeChanged: win.rebuildFiltered()
     onQueryChanged: win.rebuildFiltered()
     onClosed: win.hideWindow()
@@ -146,6 +223,14 @@ FloatingWindow {
         }
     }
 
+    // 300 ms is the usual typing debounce: short enough to feel instant, long
+    // enough that a typed word runs one query instead of one per keystroke.
+    Timer {
+        id: queryTimer
+        interval: 300
+        onTriggered: win.query = searchField.text
+    }
+
     Timer {
         id: fatalTimer
         interval: 4000
@@ -169,80 +254,154 @@ FloatingWindow {
         color: "transparent"
         clip: true
 
-        // Nexus-style chrome: header, toolbar and the list are one dense
-        // surface; the details page is a transparent hole inset from the edges.
-        Shape {
-            id: chrome
+        // Nexus chrome: one continuous blob surface; the details column is a
+        // hole in it, and the hide button sits in a blob merged with the corner.
+        BlobGroup {
+            id: blobGroup
 
+            Tokens.screen: win.Tokens.screen
+            smoothing: Tokens.rounding.medium
+            color: win.blobColour
+        }
+
+        BlobInvertedRect {
             anchors.fill: parent
+            group: blobGroup
+            opacity: win.blobColour.a
+            radius: Tokens.rounding.large
 
-            readonly property real outer: Tokens.rounding.large
-            readonly property real inner: Tokens.rounding.extraSmall
-            readonly property real px: layout.x + rightColumn.x
-            readonly property real py: layout.y + bodyRow.y
-            readonly property real pw: win.detailWidth
-            readonly property real ph: bodyRow.height
+            borderLeft: win.width - win.detailWidth - Tokens.padding.large
+            borderRight: Tokens.padding.large
+            borderTop: Tokens.padding.large
+            borderBottom: Tokens.padding.large
+        }
 
-            ShapePath {
-                fillColor: win.paletteReady ? win.palette.layer(win.palette.colours.surfaceContainerLow, 1) : "transparent"
-                strokeWidth: 0
-                fillRule: ShapePath.OddEvenFill
+        BlobRect {
+            id: hideBlob
 
-                startX: chrome.outer
-                startY: 0
-                PathLine { x: win.width - chrome.outer; y: 0 }
-                PathArc { x: win.width; y: chrome.outer; radiusX: chrome.outer; radiusY: chrome.outer }
-                PathLine { x: win.width; y: win.height - chrome.outer }
-                PathArc { x: win.width - chrome.outer; y: win.height; radiusX: chrome.outer; radiusY: chrome.outer }
-                PathLine { x: chrome.outer; y: win.height }
-                PathArc { x: 0; y: win.height - chrome.outer; radiusX: chrome.outer; radiusY: chrome.outer }
-                PathLine { x: 0; y: chrome.outer }
-                PathArc { x: chrome.outer; y: 0; radiusX: chrome.outer; radiusY: chrome.outer }
+            anchors.top: parent.top
+            anchors.right: parent.right
+            group: blobGroup
+            opacity: win.blobColour.a
+            radius: Tokens.rounding.medium
 
-                PathLine { x: chrome.px + chrome.inner; y: chrome.py }
-                PathLine { x: chrome.px + chrome.pw - chrome.inner; y: chrome.py }
-                PathArc { x: chrome.px + chrome.pw; y: chrome.py + chrome.inner; radiusX: chrome.inner; radiusY: chrome.inner }
-                PathLine { x: chrome.px + chrome.pw; y: chrome.py + chrome.ph - chrome.inner }
-                PathArc { x: chrome.px + chrome.pw - chrome.inner; y: chrome.py + chrome.ph; radiusX: chrome.inner; radiusY: chrome.inner }
-                PathLine { x: chrome.px + chrome.inner; y: chrome.py + chrome.ph }
-                PathArc { x: chrome.px; y: chrome.py + chrome.ph - chrome.inner; radiusX: chrome.inner; radiusY: chrome.inner }
-                PathLine { x: chrome.px; y: chrome.py + chrome.inner }
-                PathArc { x: chrome.px + chrome.inner; y: chrome.py; radiusX: chrome.inner; radiusY: chrome.inner }
-            }
+            implicitWidth: hideButton.implicitWidth + Tokens.padding.extraSmall * 2
+            implicitHeight: hideButton.implicitHeight + Tokens.padding.extraSmall
+        }
+
+        CsButton {
+            id: hideButton
+
+            anchors.centerIn: hideBlob
+            flat: true
+            icon: "close"
+            iconFill: 0
+            foreground: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
+            stateLayerOpacity: 0
+            implicitWidth: Tokens.font.icon.medium.pointSize + Tokens.padding.small
+            implicitHeight: implicitWidth
+            onClicked: win.hideWindow()
         }
 
         Column {
             id: layout
 
             anchors.fill: parent
-            anchors.margins: Tokens.spacing.medium
-            spacing: Tokens.spacing.medium
+            anchors.margins: Tokens.padding.large
+            spacing: Tokens.padding.large
 
             Row {
                 id: topRow
 
-                width: parent.width
+                width: parent.width - win.detailWidth - Tokens.spacing.large
                 height: Tokens.padding.large * 3
+                spacing: Tokens.spacing.small
+
+                // MD3 floating toolbar: one rounded container holding flat icon
+                // buttons; the primary add button keeps its filled circle.
+                Item {
+                    id: actionBar
+
+                    readonly property real inner: Tokens.padding.extraSmall
+
+                    width: windowActions.width + inner * 2
+                    height: parent.height
+
+                    // Shadow copy of the container, so the surface reads as
+                    // floating above the list.
+                    Rectangle {
+                        anchors.fill: barSurface
+                        radius: barSurface.radius
+                        color: win.palette.colours.shadow
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: win.palette.colours.shadow
+                            shadowOpacity: 0.6
+                            shadowBlur: 0.8
+                            shadowVerticalOffset: Tokens.spacing.extraSmall / 2
+                        }
+                    }
+
+                    Rectangle {
+                        id: barSurface
+
+                        anchors.fill: parent
+                        radius: height / 2
+                        color: win.paletteReady ? win.palette.layer(win.palette.colours.surfaceContainerHigh, 0) : "transparent"
+                    }
+
+                    Row {
+                        id: windowActions
+
+                        anchors.centerIn: parent
+                        height: parent.height - actionBar.inner * 2
+                        spacing: actionBar.inner
+
+                        CsButton {
+                            icon: "settings"
+                            flat: true
+                            height: parent.height
+                            implicitWidth: parent.height
+                            onClicked: settingsDialog.openWith()
+                        }
+
+                        CsButton {
+                            icon: "add"
+                            primary: true
+                            height: parent.height
+                            implicitWidth: parent.height
+                            onClicked: win.pickTorrent()
+                        }
+
+                        CsButton {
+                            icon: "pause"
+                            flat: true
+                            height: parent.height
+                            implicitWidth: parent.height
+                            onClicked: win.bulkAction(true)
+                        }
+
+                        CsButton {
+                            icon: "play_arrow"
+                            flat: true
+                            height: parent.height
+                            implicitWidth: parent.height
+                            onClicked: win.bulkAction(false)
+                        }
+                    }
+                }
 
                 CsSearchBar {
                     id: searchField
-                    width: Math.min(parent.width - hideButton.width - Tokens.spacing.small, Tokens.font.body.medium.pointSize * 28)
+                    width: implicitWidth
+                    maxWidth: parent.width - actionBar.width - Tokens.spacing.small
+                    // Collapsed, the field leaves on the right as much room as
+                    // the toolbar takes on the left.
+                    collapsedGutter: actionBar.width + Tokens.spacing.small
                     height: parent.height
-                    placeholder: "Поиск по имени"
-                    onTextChanged: win.query = searchField.text
-                }
-
-                Item {
-                    width: Math.max(0, parent.width - searchField.width - hideButton.width)
-                    height: 1
-                }
-
-                CsButton {
-                    id: hideButton
-                    height: parent.height
-                    implicitWidth: implicitHeight
-                    icon: "expand_more"
-                    onClicked: win.hideWindow()
+                    placeholder: "Поиск"
+                    onTextChanged: queryTimer.restart()
                 }
             }
 
@@ -271,56 +430,21 @@ FloatingWindow {
                 id: bodyRow
 
                 width: parent.width
-                height: Math.max(0, parent.height - topRow.height - errorBanner.height - 2 * Tokens.spacing.medium)
-                spacing: Tokens.spacing.medium
+                height: Math.max(0, parent.height - topRow.height - errorBanner.height - 2 * Tokens.spacing.large)
+                spacing: Tokens.spacing.large
 
                 Column {
                     id: leftColumn
 
-                    width: parent.width - win.detailWidth - Tokens.spacing.medium
+                    width: parent.width - win.detailWidth - Tokens.spacing.large
                     height: parent.height
                     spacing: Tokens.spacing.small
-
-                    Row {
-                        id: toolbarRow
-
-                        width: parent.width
-                        height: Tokens.padding.large * 3
-                        spacing: Tokens.spacing.small
-
-                        CsButton {
-                            id: filterAll
-                            text: "Все"
-                            primary: win.filterMode === "all"
-                            tonal: win.filterMode !== "all"
-                            height: parent.height
-                            onClicked: win.filterMode = "all"
-                        }
-
-                        CsButton {
-                            id: filterDl
-                            text: "Качаются"
-                            primary: win.filterMode === "downloading"
-                            tonal: win.filterMode !== "downloading"
-                            height: parent.height
-                            onClicked: win.filterMode = "downloading"
-                        }
-
-                        CsButton {
-                            id: filterDone
-                            text: "Завершены"
-                            primary: win.filterMode === "completed"
-                            tonal: win.filterMode !== "completed"
-                            height: parent.height
-                            onClicked: win.filterMode = "completed"
-                        }
-                    }
 
                     Rectangle {
                         id: listPane
 
                         width: parent.width
-                        height: Math.max(0, parent.height - toolbarRow.height - speedRow.height - 2 * Tokens.spacing.small)
+                        height: Math.max(0, parent.height - filterRow.height - speedRow.height - 2 * Tokens.spacing.small)
                         radius: Tokens.rounding.large
                         color: "transparent"
                         clip: true
@@ -330,13 +454,22 @@ FloatingWindow {
 
                             anchors.fill: parent
                             anchors.margins: Tokens.spacing.extraSmall
-                            spacing: Tokens.spacing.extraSmall
+                            spacing: Tokens.spacing.extraSmall / 2
                             model: win.filtered ? filteredModel : win.engine.model
 
                             delegate: TorrentRow {
                                 width: list.width
-                                selected: win.selectedHash === hash
-                                onActivated: win.selectedHash = win.selectedHash === hash ? "" : hash
+                                first: win.edgeRow(hash, false)
+                                last: win.edgeRow(hash, true)
+                                selected: win.selectionIndex(hash) >= 0 || win.selectedHash === hash
+                                onActivated: shift => {
+                                    if (shift) {
+                                        win.toggleSelection(hash);
+                                    } else {
+                                        win.multiSelection = [];
+                                        win.selectedHash = win.selectedHash === hash ? "" : hash;
+                                    }
+                                }
                                 onToggleClicked: paused ? win.engine.resume(hash) : win.engine.pause(hash)
                                 onDeleteClicked: {
                                     deleteDialog.targetHash = hash;
@@ -352,6 +485,22 @@ FloatingWindow {
                                 color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
                                 font: Tokens.font.body.medium
                             }
+                        }
+                    }
+
+                    Row {
+                        id: filterRow
+
+                        width: parent.width
+                        height: filterButtons.height
+
+                        CsSegmentedButtons {
+                            id: filterButtons
+
+                            width: parent.width
+                            options: win.filterOptions
+                            value: win.filterMode
+                            onSelected: value => win.filterMode = value
                         }
                     }
 
@@ -375,53 +524,10 @@ FloatingWindow {
 
                     width: win.detailWidth
                     height: parent.height
-                    spacing: Tokens.spacing.small
-
-                    Item {
-                        id: detailActions
-
-                        width: parent.width
-                        height: Tokens.padding.large * 3
-
-                        Row {
-                            anchors.right: parent.right
-                            height: parent.height
-                            spacing: Tokens.spacing.small
-
-                            CsButton {
-                                icon: "pause"
-                                height: parent.height
-                                implicitWidth: implicitHeight
-                                onClicked: win.engine.pauseAll()
-                            }
-
-                            CsButton {
-                                icon: "play_arrow"
-                                height: parent.height
-                                implicitWidth: implicitHeight
-                                onClicked: win.engine.resumeAll()
-                            }
-
-                            CsButton {
-                                icon: "add"
-                                primary: true
-                                height: parent.height
-                                implicitWidth: implicitHeight
-                                onClicked: addDialog.open = true
-                            }
-
-                            CsButton {
-                                icon: "settings"
-                                height: parent.height
-                                implicitWidth: implicitHeight
-                                onClicked: settingsDialog.openWith()
-                            }
-                        }
-                    }
 
                     DetailPanel {
                         width: parent.width
-                        height: Math.max(0, parent.height - detailActions.height - Tokens.spacing.small)
+                        height: parent.height
                         engine: win.engine
                         hash: win.selectedHash
                         onClosed: win.selectedHash = ""
@@ -442,14 +548,35 @@ FloatingWindow {
         }
     }
 
-    AddDialog {
-        id: addDialog
-        anchors.fill: parent
-        engine: win.engine
-        onFileRequested: {
-            addDialog.open = false;
-            filePicker.startDir = win.settings.savePath;
-            filePicker.open = true;
+    // Torrent files are picked in the system file dialog (zenity), not in an
+    // in-app page; magnet links still arrive through the desktop entry.
+    // A fresh Process per launch: a Process object does not reliably start
+    // again once it has exited, which used to break the second pick.
+    function pickTorrent() {
+        const picker = pickerComponent.createObject(win);
+        if (picker)
+            picker.running = true;
+    }
+
+    Component {
+        id: pickerComponent
+
+        Process {
+            id: picker
+
+            command: ["zenity", "--file-selection", "--multiple", "--title=Добавить торренты", "--file-filter=Торренты (*.torrent) | *.torrent", "--filename=" + win.settings.savePath + "/"]
+
+            stdout: StdioCollector {
+                waitForEnd: true
+                onStreamFinished: {
+                    // zenity joins the selection with '|'.
+                    for (const picked of text.split("|")) {
+                        if (picked.trim() !== "")
+                            win.engine.addTorrentFile(picked.trim());
+                    }
+                    picker.destroy();
+                }
+            }
         }
     }
 
@@ -458,16 +585,6 @@ FloatingWindow {
         anchors.fill: parent
         settings: win.settings
         engine: win.engine
-    }
-
-    FilePicker {
-        id: filePicker
-        anchors.fill: parent
-        startDir: win.settings.savePath
-        onPicked: {
-            win.engine.addTorrentFile(path);
-            filePicker.open = false;
-        }
     }
 
     CsDialog {
@@ -552,10 +669,6 @@ FloatingWindow {
                 deleteDialog.open = false;
             else if (settingsDialog.open)
                 settingsDialog.open = false;
-            else if (addDialog.open)
-                addDialog.open = false;
-            else if (filePicker.open)
-                filePicker.open = false;
             else if (win.selectedHash !== "")
                 win.selectedHash = "";
         }

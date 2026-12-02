@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// List with a soft edge fade while scrolling, ported from Caelestia's
-// VerticalFadeListView (installed 2.5.0). The effect is an opacity mask,
-// not a blur: a gradient alpha mask on the list's layer.
+// List with soft fading edges, following Caelestia's VerticalFadeListView
+// (installed 2.5.0). The effect is an opacity mask, not a blur: a gradient
+// alpha mask on the list's layer. An edge fades only when there is content
+// hidden behind it, as in Caelestia.
 
 import QtQuick
 import QtQuick.Effects
@@ -11,18 +12,16 @@ import Caelestia.Config
 ListView {
     id: root
 
-    property real fadeAmount: 0.2
-    property real topFadeOpacity: fadeShouldBeActive(true) ? 0 : 1
-    property real bottomFadeOpacity: fadeShouldBeActive(false) ? 0 : 1
+    // Fade height in pixels; converted to gradient positions.
+    property real fadePx: Tokens.padding.extraExtraLarge
 
-    function fadeShouldBeActive(isStart: bool): bool {
-        if (contentHeight + topMargin + bottomMargin < height && rebound && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
-            return false;
-
-        if (isStart)
-            return visibleArea.yPosition > 0;
-        return visibleArea.yPosition + visibleArea.heightRatio < 1;
-    }
+    readonly property real fadeRatio: Math.min(0.5, root.fadePx / Math.max(1, root.height))
+    readonly property bool canScroll: root.contentHeight > root.height + 1
+    readonly property real topFade: root.canScroll && root.contentY > 1 ? root.fadeRatio : 0
+    readonly property real bottomFade: root.canScroll && root.contentY < root.contentHeight - root.height - 1 ? root.fadeRatio : 0
+    // Non-zero gaps keep the gradient strictly increasing.
+    readonly property real topEdge: Math.max(0.0001, root.topFade)
+    readonly property real bottomEdge: 1 - Math.max(0.0001, root.bottomFade)
 
     maximumFlickVelocity: 3000
     flickableDirection: Flickable.VerticalFlick
@@ -31,7 +30,7 @@ ListView {
 
     layer.enabled: true
     layer.effect: MultiEffect {
-        maskEnabled: true
+        maskEnabled: root.canScroll
         maskSpreadAtMin: 1
         maskThresholdMin: 0.5
         maskSource: mask
@@ -48,35 +47,21 @@ ListView {
 
                 GradientStop {
                     position: 0
-                    color: Qt.rgba(0, 0, 0, root.topFadeOpacity)
+                    color: Qt.rgba(0, 0, 0, root.topFade > 0 ? 0 : 1)
                 }
                 GradientStop {
-                    position: root.fadeAmount
+                    position: root.topEdge
                     color: Qt.rgba(0, 0, 0, 1)
                 }
                 GradientStop {
-                    position: 1 - root.fadeAmount
+                    position: root.bottomEdge
                     color: Qt.rgba(0, 0, 0, 1)
                 }
                 GradientStop {
                     position: 1
-                    color: Qt.rgba(0, 0, 0, root.bottomFadeOpacity)
+                    color: Qt.rgba(0, 0, 0, root.bottomFade > 0 ? 0 : 1)
                 }
             }
-        }
-    }
-
-    Behavior on topFadeOpacity {
-        NumberAnimation {
-            duration: Tokens.anim.durations.normal
-            easing: Tokens.anim.standard
-        }
-    }
-
-    Behavior on bottomFadeOpacity {
-        NumberAnimation {
-            duration: Tokens.anim.durations.normal
-            easing: Tokens.anim.standard
         }
     }
 }

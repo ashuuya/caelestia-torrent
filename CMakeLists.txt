@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(caelestia-torrent VERSION 0.1.6 LANGUAGES CXX)
+project(caelestia-torrent VERSION 0.7.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 

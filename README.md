@@ -19,7 +19,7 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 - не работает вне Caelestia + Hyprland: другие системы не поддерживаются;
 - не полная замена официальному qBittorrent по функциям — набор MVP уже.
 
-Версия 0.1.6 — MVP: список торрентов, добавление magnet/URL/.torrent,
+Версия 0.7.0 — MVP: список торрентов, добавление magnet/URL/.torrent,
 пауза и возобновление, удаление с файлами и без, глобальные лимиты,
 фильтры и поиск, панель деталей, настройки каталога загрузок, трей и
 уведомления.
@@ -33,6 +33,7 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 - `caelestia-shell`
 - `qt6-base`
 - `libnotify`
+- `zenity` (системный диалог выбора файла и каталога)
 
 Python в рантайме не используется. Для `qs ipc` нужен `quickshell`.
 
@@ -66,8 +67,8 @@ cmake --install build
 | `Settings.qml` | `~/.config/caelestia-torrent/settings.json` |
 | `MainWindow.qml` | окно, список, диалоги |
 | `TorrentRow.qml`, `DetailPanel.qml` | строка списка и панель деталей |
-| `CsButton.qml`, `CsTextField.qml`, `CsDialog.qml` | базовые элементы MD3 |
-| `AddDialog.qml`, `SettingsDialog.qml`, `FilePicker.qml` | диалоги |
+| `CsButton.qml`, `CsTextField.qml`, `CsDialog.qml`, `CsSegmentedButtons.qml` | базовые элементы MD3 |
+| `SettingsDialog.qml` | настройки |
 | `js/Ini.js` | писатель/парсер `qBittorrent.conf` |
 | `js/Maindata.js` | слияние `sync/maindata`, фильтры |
 | `js/Format.js` | размеры, скорости, ETA, подписи состояний |

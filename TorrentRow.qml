@@ -26,14 +26,26 @@ Rectangle {
     required property int num_seeds
     required property int num_leechs
     property bool selected: false
+    property bool first: false
+    property bool last: false
+    // index is a context property of the delegate, invisible inside this file
+    property int rowIndex: 0
 
-    signal activated()
+    // Segmented list: 8 dp segments; the group's outer edges follow the pane
+    // radius, and a selected row rounds deeper than the rest.
+    readonly property real corner: root.selected ? Tokens.rounding.medium : Tokens.rounding.small
+    readonly property real outerCorner: Math.max(root.corner, Tokens.rounding.large)
+
+    signal activated(bool shift)
     signal toggleClicked()
     signal deleteClicked()
 
     height: content.implicitHeight + Tokens.padding.medium * 2
-    radius: Tokens.rounding.large
-    color: root.selected ? root.palette.layer(root.palette.colours.secondaryContainer, 1) : hover.hovered ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 1) : "transparent"
+    topLeftRadius: root.first ? root.outerCorner : root.corner
+    topRightRadius: root.first ? root.outerCorner : root.corner
+    bottomLeftRadius: root.last ? root.outerCorner : root.corner
+    bottomRightRadius: root.last ? root.outerCorner : root.corner
+    color: root.selected ? root.palette.layer(root.palette.colours.secondaryContainer, 1) : hover.hovered ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 1) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
 
     Behavior on color {
         ColorAnimation {
@@ -49,7 +61,7 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.activated()
+        onClicked: mouse => root.activated((mouse.modifiers & Qt.ShiftModifier) !== 0)
     }
 
     Row {
@@ -145,29 +157,19 @@ Rectangle {
         }
     }
 
-    Rectangle {
+    CsProgressBar {
+        id: bar
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.leftMargin: Tokens.padding.medium
-        anchors.rightMargin: Tokens.padding.small
-        anchors.bottomMargin: Tokens.padding.extraSmall / 2
-        height: Tokens.padding.extraSmall / 2
-        radius: Tokens.rounding.full
-        color: root.palette.layer(root.palette.colours.surfaceContainerHighest, 1)
-
-        Rectangle {
-            width: parent.width * Math.max(0, Math.min(1, root.progress))
-            height: parent.height
-            radius: parent.radius
-            color: root.complete ? root.palette.colours.tertiary : root.palette.colours.primary
-
-            Behavior on width {
-                NumberAnimation {
-                    duration: Tokens.anim.durations.normal
-                    easing: Tokens.anim.standard
-                }
-            }
-        }
+        anchors.leftMargin: Tokens.padding.large
+        anchors.rightMargin: Tokens.padding.large
+        anchors.bottomMargin: Tokens.padding.small
+        value: root.progress
+        // Wave only while bytes are actually moving; a finished or paused
+        // transfer settles into the flat indicator.
+        wavy: !root.paused && (root.dlspeed > 0 || root.upspeed > 0)
+        downloading: root.dlspeed > 0
     }
 }

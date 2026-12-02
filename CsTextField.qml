@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// MD3 filled text field: tonal surface, bottom line, floating label.
+// MD3 outlined text field: 56 dp, 1 dp outline that turns 2 dp primary on
+// focus, and a label that floats into a notch cut in the top border.
+// The notch is painted with the dialog surface colour, so the field must sit
+// on a CsDialog card.
 
 import QtQuick
 import Caelestia.Config
@@ -15,17 +18,33 @@ Rectangle {
     property alias text: input.text
     property string placeholder: ""
     property bool password: false
+    property bool readOnly: false
+    property color notch: root.palette.ready ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 0) : "transparent"
     signal accepted()
 
-    implicitHeight: Math.ceil(input.implicitHeight + Tokens.padding.large * 2)
+    implicitHeight: Tokens.padding.extraLarge * 2
     implicitWidth: Tokens.font.body.medium.pointSize * 24
     radius: Tokens.rounding.small
-    color: root.palette.layer(root.palette.colours.surfaceContainerHighest, 1)
-    clip: true
+    color: "transparent"
+    border.width: input.activeFocus ? 2 : 1
+    border.color: input.activeFocus ? root.palette.colours.primary : root.palette.colours.outline
+
+    Behavior on border.width {
+        NumberAnimation {
+            duration: Tokens.anim.durations.normal
+            easing: Tokens.anim.standard
+        }
+    }
+
+    Behavior on border.color {
+        ColorAnimation {
+            duration: Tokens.anim.durations.normal
+        }
+    }
 
     MouseArea {
         anchors.fill: parent
-        onClicked: input.forceActiveFocus()
+        onClicked: if (!root.readOnly) input.forceActiveFocus()
     }
 
     TextInput {
@@ -34,52 +53,38 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: Tokens.padding.large
         anchors.rightMargin: Tokens.padding.large
-        anchors.topMargin: Tokens.padding.small
         verticalAlignment: TextInput.AlignVCenter
         color: root.palette.colours.onSurface
         selectionColor: root.palette.colours.primary
         selectedTextColor: root.palette.colours.onPrimary
         font: Tokens.font.body.medium
+        readOnly: root.readOnly
         echoMode: root.password ? TextInput.Password : TextInput.Normal
         clip: true
         onAccepted: root.accepted()
     }
 
+    Rectangle {
+        visible: root.floating && root.notch.a > 0
+        x: label.x - Tokens.padding.extraSmall / 2
+        y: -root.border.width
+        width: label.implicitWidth + Tokens.padding.extraSmall
+        height: root.border.width * 2
+        color: root.notch
+    }
+
     Text {
         id: label
 
-        anchors.left: parent.left
-        anchors.leftMargin: Tokens.padding.large
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: root.floating ? Tokens.padding.small - (parent.height - implicitHeight) / 2 : 0
+        x: Tokens.padding.large
+        y: root.floating ? -implicitHeight / 2 : (parent.height - implicitHeight) / 2
         text: root.placeholder
         color: input.activeFocus ? root.palette.colours.primary : root.palette.colours.onSurfaceVariant
         font: root.floating ? Tokens.font.label.small : Tokens.font.body.medium
 
-        Behavior on anchors.verticalCenterOffset {
+        Behavior on y {
             NumberAnimation {
                 duration: Tokens.anim.durations.expressiveFastEffects
-                easing: Tokens.anim.standard
-            }
-        }
-
-        Behavior on color {
-            ColorAnimation {
-                duration: Tokens.anim.durations.normal
-            }
-        }
-    }
-
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: input.activeFocus ? 2 : 1
-        color: input.activeFocus ? root.palette.colours.primary : root.palette.colours.onSurfaceVariant
-
-        Behavior on height {
-            NumberAnimation {
-                duration: Tokens.anim.durations.normal
                 easing: Tokens.anim.standard
             }
         }

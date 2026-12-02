@@ -193,6 +193,32 @@ QtObject {
         root._launched = true;
         root.status = "starting";
         root.error = "";
+        root._adopted = false;
+        // An earlier run can leave the engine alive (crash, kill -9). A second
+        // copy would exit at once on the profile lock, so join the live one.
+        root.request("GET", "/app/version", null, (status) => {
+            if (status === 200)
+                root.adopt();
+            else
+                root.spawnEngine();
+        });
+    }
+
+    property bool _adopted: false
+
+    function adopt() {
+        root._adopted = true;
+        root.status = "running";
+        root.error = "";
+        root._failures = 0;
+        root.applyPreferences();
+        syncTimer.restart();
+        transferTimer.restart();
+    }
+
+    function spawnEngine() {
+        if (root._quitting)
+            return;
         const args = ["--profile=" + root.engineDir, "--webui-port=" + root.port, "--confirm-legal-notice"];
         // umask 077 keeps every file qBittorrent writes (including the key) at 0600.
         root.engineProcess.command = ["sh", "-c", "umask 077; exec \"$@\"", "caelestia-torrent-engine", root.engineBin].concat(args);
@@ -254,7 +280,13 @@ QtObject {
             root.finishShutdown();
             return;
         }
-        root.error = `Движок завершился (код ${code}).`;
+        // Another instance may hold the engine; if it answers, use it.
+        root.request("GET", "/app/version", null, (status) => {
+            if (status === 200)
+                root.adopt();
+            else
+                root.error = `Движок завершился (код ${code}).`;
+        });
     }
 
     function fail(kind, message) {
@@ -317,13 +349,31 @@ QtObject {
         onTriggered: root.fetchTransfer()
     }
 
+    // An action (pause, add, remove) is only visible after the next maindata
+    // sync, so ask for one right away instead of waiting for the 2 s poll.
+    function fetchSyncNow() {
+        root.fetchSync();
+    }
+
+    function syncFinished() {
+        root._syncInFlight = false;
+        if (root._syncQueued) {
+            root._syncQueued = false;
+            root.fetchSync();
+        }
+    }
+
+    property bool _syncQueued: false
+
     function fetchSync() {
-        if (root._syncInFlight)
+        if (root._syncInFlight) {
+            root._syncQueued = true;
             return;
+        }
         root._syncInFlight = true;
         root.request("GET", `/sync/maindata?rid=${root.revision}`, null, (status, body) => {
-            root._syncInFlight = false;
             if (status !== 200) {
+                root.syncFinished();
                 root._failures++;
                 if (root._failures >= 3 && root.status === "running") {
                     root.status = "no_response";
@@ -341,6 +391,7 @@ QtObject {
             } catch (e) {
                 console.log(`caelestia-torrent: maindata parse error: ${e.message}`);
             }
+            root.syncFinished();
         });
     }
 
@@ -479,7 +530,9 @@ QtObject {
         const body = `hashes=${encodeURIComponent(hashes)}`;
         root.request("POST", `/torrents/${modern}`, body, (status) => {
             if (status === 404)
-                root.request("POST", `/torrents/${legacy}`, body, () => {});
+                root.request("POST", `/torrents/${legacy}`, body, () => root.fetchSyncNow());
+            else
+                root.fetchSyncNow();
         });
     }
 
@@ -499,9 +552,18 @@ QtObject {
         root.torrentAction(hash, "start", "resume");
     }
 
+    // Selects which files of a torrent are downloaded: priority 0 skips a file,
+    // 1 downloads it. Multiple ids go as a pipe-separated list.
+    function setFilePriority(hash, ids, priority) {
+        if (!root.running)
+            return;
+        const list = ids.map(id => Number(id)).join("|");
+        root.request("POST", "/torrents/filePrio", `hash=${encodeURIComponent(hash)}&id=${encodeURIComponent(list)}&priority=${priority}`, () => root.fetchSyncNow());
+    }
+
     function remove(hash, withFiles) {
         if (root.running)
-            root.request("POST", "/torrents/delete", `hashes=${encodeURIComponent(hash)}&deleteFiles=${withFiles ? "true" : "false"}`, () => {});
+            root.request("POST", "/torrents/delete", `hashes=${encodeURIComponent(hash)}&deleteFiles=${withFiles ? "true" : "false"}`, () => root.fetchSyncNow());
     }
 
     function addUrls(text) {
@@ -510,32 +572,52 @@ QtObject {
         root.request("POST", "/torrents/add", `urls=${encodeURIComponent(String(text).trim())}`, (status) => {
             if (status !== 200)
                 console.log(`caelestia-torrent: add failed with HTTP ${status}`);
+            root.fetchSyncNow();
         });
     }
 
-    // Uploads a .torrent through curl. The API key is passed on stdin, never
-    // in argv, so it does not show up in the process list.
+    // Uploads .torrent files one at a time through curl. The API key is passed
+    // on stdin, never in argv, so it does not show up in the process list.
     function addTorrentFile(path) {
         if (!root.running)
             return;
-        const encodedPath = String(path).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+        root._uploadQueue.push(String(path));
+        root.uploadNext();
+    }
+
+    function uploadNext() {
+        if (!root.running || uploader.running || root._uploadQueue.length === 0)
+            return;
+        const path = root._uploadQueue.shift();
+        const encodedPath = path.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
         root._uploadConfig = `url = "${root.apiBase}/torrents/add"\nheader = "Authorization: Bearer ${root.apiKey}"\nform = "torrents=@\\"${encodedPath}\\""\n`;
+        // The previous upload switched stdin off to make curl act on it;
+        // it has to be back on before the next run.
+        uploader.stdinEnabled = true;
         uploader.running = true;
     }
 
     property string _uploadConfig: ""
+    property var _uploadQueue: []
 
     property Process uploader: Process {
         id: uploader
         command: ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-K", "-"]
         stdinEnabled: true
-        onStarted: uploader.write(root._uploadConfig)
+        // Closing stdin is what makes curl act on -K -; without it curl waits
+        // for EOF and the upload never starts.
+        onStarted: {
+            uploader.write(root._uploadConfig);
+            uploader.stdinEnabled = false;
+        }
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
                 const code = text.trim();
                 if (!code.startsWith("2"))
                     console.log(`caelestia-torrent: torrent upload failed with HTTP ${code}`);
+                root.fetchSyncNow();
+                root.uploadNext();
             }
         }
     }
