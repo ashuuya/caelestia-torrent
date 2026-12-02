@@ -69,17 +69,4 @@ Item {
             easing.type: Easing.Linear
         }
     }
-
-    Rectangle {
-        id: stop
-
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        width: root.lineWidth / 2
-        height: width
-        radius: Tokens.rounding.full
-        // A full track has no stop indicator: the fill reaches the end.
-        visible: root.clamped < 1
-        color: root.ready ? root.palette.colours.onSurfaceVariant : "transparent"
-    }
 }

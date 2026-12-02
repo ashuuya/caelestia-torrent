@@ -41,7 +41,8 @@ Rectangle {
     signal toggleClicked()
     signal deleteClicked()
 
-    height: content.implicitHeight + Tokens.padding.large * 2
+    // 16 top + content + 8 gap + 8 indicator + 12 bottom.
+    height: content.implicitHeight + Tokens.padding.large * 2 + Tokens.padding.small
     topLeftRadius: root.first || root.selected ? root.cornerDeep : root.cornerTight
     topRightRadius: root.first || root.selected ? root.cornerDeep : root.cornerTight
     bottomLeftRadius: root.last || root.selected ? root.cornerDeep : root.cornerTight
@@ -99,6 +100,16 @@ Rectangle {
 
     readonly property real speedBoxWidth: Math.ceil(speedMetrics.implicitWidth)
 
+    Text {
+        id: percentMetrics
+
+        visible: false
+        font: Tokens.font.label.small
+        text: "100%"
+    }
+
+    readonly property real percentBoxWidth: Math.ceil(percentMetrics.implicitWidth)
+
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
@@ -110,7 +121,8 @@ Rectangle {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.top: parent.top
+        anchors.topMargin: Tokens.padding.large
         anchors.leftMargin: Tokens.padding.extraLarge
         anchors.rightMargin: Tokens.padding.extraLarge
         spacing: Tokens.spacing.medium
@@ -178,17 +190,30 @@ Rectangle {
                 Text {
                     height: metaRow.height
                     verticalAlignment: Text.AlignVCenter
-                    visible: !root.complete
-                    text: ` · ${Format.eta(root.eta)}`
+                    visible: root.progress > 0 && root.progress < 1
+                    text: " · "
                     color: root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
+                }
+
+                Item {
+                    width: root.percentBoxWidth
+                    height: metaRow.height
+                    visible: root.progress > 0 && root.progress < 1
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Format.percent(root.progress)
+                        color: root.palette.colours.onSurfaceVariant
+                        font: Tokens.font.label.small
+                    }
                 }
 
                 Text {
                     height: metaRow.height
                     verticalAlignment: Text.AlignVCenter
-                    visible: root.progress > 0 && root.progress < 1
-                    text: ` · ${Format.percent(root.progress)}`
+                    visible: !root.complete
+                    text: ` · ${Format.eta(root.eta)}`
                     color: root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                 }
