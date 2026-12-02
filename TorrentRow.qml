@@ -34,7 +34,8 @@ Rectangle {
     // Segmented list: a selected row and the group's outer edges round deep,
     // every inner corner between neighbours stays minimal.
     readonly property real cornerDeep: Tokens.rounding.extraLarge
-    readonly property real cornerTight: Tokens.rounding.small
+    // Inner corners follow Caelestia's ConnectedRect (extraLarge / extraSmall).
+    readonly property real cornerTight: Tokens.rounding.extraSmall
 
     signal activated(bool shift)
     signal toggleClicked()
