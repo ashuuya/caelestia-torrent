@@ -18,7 +18,9 @@ Rectangle {
 
     signal accepted()
 
-    implicitHeight: Math.ceil(input.implicitHeight + Tokens.padding.large * 2)
+    // Fixed line height: TextInput.implicitHeight follows per-script fallback
+    // fonts, so Cyrillic text used to grow the bar by 2 px.
+    implicitHeight: Math.ceil(inputMetrics.height + Tokens.padding.large * 2)
     implicitWidth: root.maxWidth
     radius: Tokens.rounding.full
     // Same material as Caelestia's settings search: the lowest container on a
@@ -61,6 +63,12 @@ Rectangle {
         // The circular container appears only while the pointer is over it.
         flat: !clearButton.hovered
         onClicked: input.text = ""
+    }
+
+    FontMetrics {
+        id: inputMetrics
+
+        font: input.font
     }
 
     TextInput {

@@ -414,7 +414,7 @@ FloatingWindow {
 
                 CsSearchBar {
                     id: searchField
-                    width: implicitWidth
+                    width: maxWidth
                     maxWidth: parent.width - actionBar.width - Tokens.spacing.small
                     placeholder: "Поиск"
                     onTextChanged: queryTimer.restart()
