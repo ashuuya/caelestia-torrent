@@ -17,6 +17,13 @@ CsDialog {
 
     title: "Настройки"
 
+    // Positioners skip invisible children, so this adds no layout gap.
+    Version {
+        id: appVersion
+
+        visible: false
+    }
+
     property string dirText: ""
     // KiB/s; 0 means no limit.
     property real downloadValue: 0
@@ -153,6 +160,12 @@ CsDialog {
                 color: root.palette.colours.onSurface
                 font: Tokens.font.label.medium
             }
+        }
+
+        Text {
+            text: `Caelestia Torrent ${appVersion.version}`
+            color: root.palette.colours.onSurfaceVariant
+            font: Tokens.font.label.small
         }
 
         Row {

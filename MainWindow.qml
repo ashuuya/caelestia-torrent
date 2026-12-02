@@ -501,7 +501,7 @@ FloatingWindow {
 
                             Text {
                                 anchors.centerIn: parent
-                                visible: list.count === 0
+                                visible: list.count === 0 && (!win.engine.running || win.engine.loaded)
                                 text: win.engine.running ? "Пока пусто. Добавьте magnet-ссылку или .torrent." : "Движок не запущен."
                                 color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
                                 font: Tokens.font.body.medium

@@ -408,10 +408,15 @@ QtObject {
         for (const hash of touched.removed)
             delete root._seen[hash];
         root.serverState = payload.server_state ? Object.assign({}, root.serverState, payload.server_state) : root.serverState;
+        root.loaded = true;
         root.syncModel();
     }
 
     property var serverState: ({})
+
+    // False until the first maindata sync lands, so the empty state does not
+    // flash while the engine is still starting.
+    property bool loaded: false
 
     function fetchTransfer() {
         root.request("GET", "/transfer/info", null, (status, body) => {
@@ -490,16 +495,26 @@ QtObject {
 
     function request(method, path, body, callback) {
         const xhr = new XMLHttpRequest();
+        // One callback per request: a timeout must settle it too, otherwise a
+        // stuck request keeps _syncInFlight set and polling stops for good.
+        let settled = false;
+        const finish = (status, text) => {
+            if (settled)
+                return;
+            settled = true;
+            callback(status, text);
+        };
         xhr.open(method, root.apiBase + path);
         xhr.setRequestHeader("Authorization", `Bearer ${root.apiKey}`);
         xhr.timeout = 3000;
         if (body !== null && body !== undefined)
             xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
         xhr.onreadystatechange = () => {
-            if (xhr.readyState !== XMLHttpRequest.DONE)
-                return;
-            callback(xhr.status, xhr.responseText);
+            if (xhr.readyState === XMLHttpRequest.DONE)
+                finish(xhr.status, xhr.responseText);
         };
+        xhr.ontimeout = () => finish(0, "");
+        xhr.onerror = () => finish(0, "");
         xhr.send(body === undefined ? null : body);
     }
 
