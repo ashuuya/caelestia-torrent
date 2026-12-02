@@ -4,8 +4,7 @@
 // 5 KiB/s to 100 MiB/s with an exponential step between them.
 
 import QtQuick
-import Quickshell
-import Quickshell.Io
+import QtQuick.Dialogs
 import Caelestia.Config
 import "extern/caelestia-palette" as CaelestiaPalette
 import "js/Format.js" as Format
@@ -53,22 +52,17 @@ CsDialog {
         root.open = false;
     }
 
-    // The directory is picked in the system file dialog, never typed by hand.
+    // The directory is picked in the system folder dialog, never typed by hand.
     function chooseFolder() {
-        folderPicker.running = true;
+        folderPicker.open();
     }
 
-    property Process folderPicker: Process {
-        command: ["zenity", "--file-selection", "--directory", "--title=Каталог загрузок", "--filename=" + (root.dirText || root.settings.savePath) + "/"]
+    FolderDialog {
+        id: folderPicker
 
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: {
-                const picked = text.trim();
-                if (picked !== "")
-                    root.dirText = picked;
-            }
-        }
+        title: "Каталог загрузок"
+        currentFolder: "file://" + (root.dirText || root.settings.savePath)
+        onAccepted: root.dirText = decodeURIComponent(selectedFolder.toString().replace("file://", ""))
     }
 
     Column {
@@ -107,7 +101,7 @@ CsDialog {
 
             Item {
                 width: parent.width
-                height: sliderdownload.height + Tokens.padding.extraExtraLarge
+                height: sliderdownload.height
 
                 CsSlider {
                     id: sliderdownload
@@ -140,7 +134,7 @@ CsDialog {
 
             Item {
                 width: parent.width
-                height: sliderUpload.height + Tokens.padding.extraExtraLarge
+                height: sliderUpload.height
 
                 CsSlider {
                     id: sliderUpload

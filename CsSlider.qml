@@ -111,8 +111,10 @@ Item {
         }
     }
 
-    // Stop indicators sit on either track part; a stop hidden under the handle
-    // gap is not drawn, exactly like the spec animation.
+    // Stop indicators sit on either track part. The first and last stops land on
+    // the rounded track ends, so they are not drawn, like Compose tick marks; a
+    // stop hidden under the handle gap is skipped too, exactly like the spec
+    // animation.
     Repeater {
         model: root.stops.length
 
@@ -129,7 +131,7 @@ Item {
             width: root.stopSize
             height: width
             radius: Tokens.rounding.full
-            visible: stop.center <= root.activeEnd - root.stopSize / 2 || stop.center >= root.inactiveStart + root.stopSize / 2
+            visible: stop.index > 0 && stop.index < root.stops.length - 1 && (stop.center <= root.activeEnd - root.stopSize / 2 || stop.center >= root.inactiveStart + root.stopSize / 2)
             color: stop.center <= root.handleX ? root.palette.colours.onPrimary : root.palette.colours.onSecondaryContainer
         }
     }

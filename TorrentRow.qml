@@ -87,6 +87,18 @@ Rectangle {
         id: hover
     }
 
+    // Widest speed string; both speed slots keep this width and centre the
+    // value, so the line does not shift as speeds change.
+    Text {
+        id: speedMetrics
+
+        visible: false
+        font: Tokens.font.label.small
+        text: "↓ 0000 MiB/s"
+    }
+
+    readonly property real speedBoxWidth: Math.ceil(speedMetrics.implicitWidth)
+
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
@@ -107,12 +119,79 @@ Rectangle {
             width: parent.width - actions.width - Tokens.spacing.medium
             spacing: Tokens.spacing.extraSmall
 
-            Text {
+            // Status, size, speeds and ETA share one baseline; speed values
+            // sit in fixed slots so the line never shifts.
+            Row {
+                id: metaRow
+
                 width: parent.width
-                text: Format.stateLabel(root.state)
-                color: root.palette.colours.onSurfaceVariant
-                font: Tokens.font.label.small
-                elide: Text.ElideRight
+                height: Math.ceil(speedMetrics.implicitHeight)
+
+                Text {
+                    height: metaRow.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: `${Format.stateLabel(root.state)} · ${Format.bytes(root.size)}`
+                    color: root.palette.colours.onSurfaceVariant
+                    font: Tokens.font.label.small
+                }
+
+                Text {
+                    height: metaRow.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: " · "
+                    color: root.palette.colours.onSurfaceVariant
+                    font: Tokens.font.label.small
+                }
+
+                Item {
+                    width: root.speedBoxWidth
+                    height: metaRow.height
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: `↓ ${Format.speed(root.dlspeed)}`
+                        color: root.palette.colours.primary
+                        font: Tokens.font.label.small
+                    }
+                }
+
+                Text {
+                    height: metaRow.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: " · "
+                    color: root.palette.colours.onSurfaceVariant
+                    font: Tokens.font.label.small
+                }
+
+                Item {
+                    width: root.speedBoxWidth
+                    height: metaRow.height
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: `↑ ${Format.speed(root.upspeed)}`
+                        color: root.palette.colours.tertiary
+                        font: Tokens.font.label.small
+                    }
+                }
+
+                Text {
+                    height: metaRow.height
+                    verticalAlignment: Text.AlignVCenter
+                    visible: !root.complete
+                    text: ` · ${Format.eta(root.eta)}`
+                    color: root.palette.colours.onSurfaceVariant
+                    font: Tokens.font.label.small
+                }
+
+                Text {
+                    height: metaRow.height
+                    verticalAlignment: Text.AlignVCenter
+                    visible: root.progress > 0 && root.progress < 1
+                    text: ` · ${Format.percent(root.progress)}`
+                    color: root.palette.colours.onSurfaceVariant
+                    font: Tokens.font.label.small
+                }
             }
 
             Text {
@@ -122,42 +201,6 @@ Rectangle {
                 font: Tokens.font.body.medium
                 elide: Text.ElideRight
             }
-
-            Row {
-                spacing: Tokens.spacing.small
-
-                Text {
-                    text: Format.bytes(root.size)
-                    color: root.palette.colours.onSurfaceVariant
-                    font: Tokens.font.label.small
-                }
-
-                Text {
-                    visible: root.progress > 0 && root.progress < 1
-                    text: `· ${Format.percent(root.progress)}`
-                    color: root.palette.colours.onSurfaceVariant
-                    font: Tokens.font.label.small
-                }
-
-                Text {
-                    text: `· ↓ ${Format.speed(root.dlspeed)}`
-                    color: root.palette.colours.primary
-                    font: Tokens.font.label.small
-                }
-
-                Text {
-                    text: `· ↑ ${Format.speed(root.upspeed)}`
-                    color: root.palette.colours.tertiary
-                    font: Tokens.font.label.small
-                }
-
-                Text {
-                    visible: !root.complete
-                    text: `· ${Format.eta(root.eta)}`
-                    color: root.palette.colours.onSurfaceVariant
-                    font: Tokens.font.label.small
-                }
-            }
         }
 
         Row {
@@ -165,12 +208,24 @@ Rectangle {
 
             anchors.verticalCenter: parent.verticalCenter
             spacing: Tokens.spacing.extraSmall
-            opacity: hover.hovered || root.selected ? 1 : 0
+            opacity: hover.hovered ? 1 : 0
+            // Slides in from the trailing edge like an M3 Expressive swipe.
+            property real slide: hover.hovered ? 0 : width + Tokens.spacing.medium
+            transform: Translate {
+                x: actions.slide
+            }
 
             Behavior on opacity {
                 NumberAnimation {
                     duration: Tokens.anim.durations.small
                     easing: Tokens.anim.standard
+                }
+            }
+
+            Behavior on slide {
+                NumberAnimation {
+                    duration: Tokens.anim.durations.expressiveFastEffects
+                    easing: Tokens.anim.expressiveFastEffects
                 }
             }
 
@@ -196,11 +251,16 @@ Rectangle {
         anchors.bottom: parent.bottom
         // Keep the indicator clear of the row's rounded corners.
         anchors.leftMargin: Tokens.padding.extraLarge
-        anchors.rightMargin: Tokens.padding.extraLarge
+        anchors.rightMargin: hover.hovered ? Tokens.padding.extraLarge + actions.width + Tokens.spacing.medium : Tokens.padding.extraLarge
         anchors.bottomMargin: Tokens.padding.medium
         value: root.progress
-        // Wave only while bytes are actually moving; a finished or paused
-        // transfer settles into the flat indicator.
+
+        Behavior on anchors.rightMargin {
+            NumberAnimation {
+                duration: Tokens.anim.durations.expressiveFastEffects
+                easing: Tokens.anim.expressiveFastEffects
+            }
+        }
         wavy: !root.paused && root.progress < 1 && root.dlspeed > 0
         downloading: root.dlspeed > 0
     }

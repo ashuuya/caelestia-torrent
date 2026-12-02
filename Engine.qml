@@ -554,11 +554,15 @@ QtObject {
 
     // Selects which files of a torrent are downloaded: priority 0 skips a file,
     // 1 downloads it. Multiple ids go as a pipe-separated list.
-    function setFilePriority(hash, ids, priority) {
+    function setFilePriority(hash, ids, priority, done) {
         if (!root.running)
             return;
         const list = ids.map(id => Number(id)).join("|");
-        root.request("POST", "/torrents/filePrio", `hash=${encodeURIComponent(hash)}&id=${encodeURIComponent(list)}&priority=${priority}`, () => root.fetchSyncNow());
+        root.request("POST", "/torrents/filePrio", `hash=${encodeURIComponent(hash)}&id=${encodeURIComponent(list)}&priority=${priority}`, (status) => {
+            if (done)
+                done(status);
+            root.fetchSyncNow();
+        });
     }
 
     function remove(hash, withFiles) {

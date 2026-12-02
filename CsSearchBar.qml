@@ -45,15 +45,14 @@ Rectangle {
         anchors.rightMargin: Tokens.padding.large
         anchors.verticalCenter: parent.verticalCenter
         text: "search"
+        visible: root.text === ""
         color: root.palette.colours.onSurfaceVariant
     }
 
     CsButton {
         id: clearButton
 
-        anchors.right: trailing.left
-        anchors.rightMargin: Tokens.padding.extraSmall
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.centerIn: trailing
         visible: root.text !== ""
         icon: "close"
         radiusMorph: false

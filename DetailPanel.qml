@@ -19,12 +19,21 @@ Rectangle {
     property var props: ({})
     property var files: []
     property var torrent: null
-
-    signal closed()
+    // File rows awaiting the filePrio response; keyed by file index.
+    property var pendingFiles: ({})
 
     radius: Tokens.rounding.large
     color: "transparent"
     clip: true
+
+    function setFilePending(index, on) {
+        const next = Object.assign({}, root.pendingFiles);
+        if (on)
+            next[index] = true;
+        else
+            delete next[index];
+        root.pendingFiles = next;
+    }
 
     function refresh() {
         if (root.hash === "" || !root.engine.running)
@@ -35,8 +44,12 @@ Rectangle {
                 root.props = p;
         });
         root.engine.fetchFiles(root.hash, f => {
-            if (Array.isArray(f))
-                root.files = f;
+            if (!Array.isArray(f))
+                return;
+            root.files = f;
+            // Fresh priorities arrived: pending rows have their answer.
+            if (Object.keys(root.pendingFiles).length > 0)
+                root.pendingFiles = {};
         });
     }
 
@@ -83,49 +96,39 @@ Rectangle {
     Column {
         anchors.fill: parent
         anchors.margins: Tokens.padding.large
+        // The title is the panel's headline and sits close to the top edge,
+        // like the Nexus page header.
+        anchors.topMargin: Tokens.padding.small
         spacing: Tokens.spacing.medium
         visible: root.hash !== ""
 
-        Row {
+        Column {
             width: parent.width
-            spacing: Tokens.spacing.small
+            spacing: Tokens.spacing.extraSmall
 
-            Column {
-                width: parent.width - closeButton.width - Tokens.spacing.small
-                spacing: Tokens.spacing.extraSmall
-
-                Text {
-                    width: parent.width
-                    text: root.torrent ? root.torrent.name : (root.props.name || "")
-                    color: root.palette.colours.onSurface
-                    font: Tokens.font.title.small
-                    elide: Text.ElideRight
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
-                }
-
-                Text {
-                    text: `${root.palette.mode === "light" ? "" : ""}${root.props.hash || root.hash}`
-                    color: root.palette.colours.onSurfaceVariant
-                    font: Tokens.font.label.small
-                    elide: Text.ElideMiddle
-                    width: parent.width
-                }
+            Text {
+                width: parent.width
+                text: root.torrent ? root.torrent.name : (root.props.name || "")
+                color: root.palette.colours.onSurface
+                font: Tokens.font.title.large
+                elide: Text.ElideRight
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
             }
 
-            CsButton {
-                id: closeButton
-                implicitWidth: implicitHeight
-                icon: "close"
-                onClicked: root.closed()
+            Text {
+                width: parent.width
+                text: root.props.hash || root.hash
+                color: root.palette.colours.onSurfaceVariant
+                font: Tokens.font.label.small
+                elide: Text.ElideMiddle
             }
         }
 
-        CsProgressBar {
+        // The list already shows the progress; keep its slot as plain spacing.
+        Item {
             width: parent.width
-            value: root.torrent ? root.torrent.progress : 0
-            wavy: root.torrent !== null && root.torrent.progress < 1 && root.torrent.dlspeed > 0
-            downloading: root.torrent !== null && root.torrent.dlspeed > 0
+            height: Tokens.padding.small
         }
 
         Flickable {
@@ -323,6 +326,11 @@ Rectangle {
                                 required property int index
 
                                 readonly property bool skipped: root.files[index].priority === 0
+                                readonly property bool pending: root.pendingFiles[index] === true
+                                // A checked, unfinished file is downloading: its slot
+                                // carries the loader, and a click stops it.
+                                readonly property bool downloading: !fileRow.skipped && fileRow.modelData.progress < 1
+                                readonly property bool loading: fileRow.pending || fileRow.downloading
                                 readonly property bool first: index === 0
                                 readonly property bool last: index === root.files.length - 1
                                 readonly property real corner: Tokens.rounding.small
@@ -339,20 +347,41 @@ Rectangle {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.engine.setFilePriority(root.hash, [fileRow.index], fileRow.skipped ? 1 : 0)
+                                    onClicked: {
+                                        if (fileRow.pending)
+                                            return;
+                                        root.setFilePending(fileRow.index, true);
+                                        root.engine.setFilePriority(root.hash, [fileRow.index], fileRow.downloading ? 0 : fileRow.skipped ? 1 : 0, () => root.refresh());
+                                    }
                                 }
 
                                 Row {
-                                    anchors.fill: parent
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
                                     anchors.leftMargin: Tokens.padding.medium
                                     anchors.rightMargin: Tokens.padding.medium
                                     spacing: Tokens.spacing.small
 
-                                    CsIcon {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: fileRow.skipped ? "check_box_outline_blank" : "check_box"
-                                        color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
-                                    }
+    // File rows: the loader and the checkbox share one centred slot.
+    Item {
+        width: Tokens.font.icon.medium.pointSize
+        height: parent.height
+
+        CsIcon {
+            anchors.centerIn: parent
+            visible: !fileRow.loading
+            text: fileRow.skipped ? "check_box_outline_blank" : "check_box"
+            color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+        }
+
+        CsLoadingIndicator {
+            anchors.centerIn: parent
+            visible: fileRow.loading
+            implicitSize: Tokens.font.icon.medium.pointSize
+            color: root.palette.colours.primary
+        }
+    }
 
                                     Column {
                                         id: fileColumn

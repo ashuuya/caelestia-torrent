@@ -305,17 +305,24 @@ FloatingWindow {
             onClicked: win.hideWindow()
         }
 
+        // A click outside the search field leaves it, so the bar collapses.
+        TapHandler {
+            onTapped: win.contentItem.forceActiveFocus()
+        }
+
         Column {
             id: layout
 
             anchors.fill: parent
             anchors.margins: Tokens.padding.large
+            // Keep clear of the details column, which now spans the full height.
+            anchors.rightMargin: Tokens.padding.large + win.detailWidth + Tokens.spacing.large
             spacing: Tokens.padding.large
 
             Row {
                 id: topRow
 
-                width: parent.width - win.detailWidth - Tokens.spacing.large
+                width: parent.width
                 height: Tokens.padding.large * 3
                 spacing: Tokens.spacing.small
 
@@ -449,7 +456,7 @@ FloatingWindow {
                 Column {
                     id: leftColumn
 
-                    width: parent.width - win.detailWidth - Tokens.spacing.large
+                    width: parent.width
                     height: parent.height
                     spacing: Tokens.spacing.small
 
@@ -476,6 +483,7 @@ FloatingWindow {
                                 last: win.edgeRow(hash, true)
                                 selected: win.selectionIndex(hash) >= 0 || win.selectedHash === hash
                                 onActivated: shift => {
+                                    win.contentItem.forceActiveFocus();
                                     if (shift) {
                                         win.toggleSelection(hash);
                                     } else {
@@ -531,22 +539,23 @@ FloatingWindow {
                         }
                     }
                 }
-
-                Column {
-                    id: rightColumn
-
-                    width: win.detailWidth
-                    height: parent.height
-
-                    DetailPanel {
-                        width: parent.width
-                        height: parent.height
-                        engine: win.engine
-                        hash: win.selectedHash
-                        onClosed: win.selectedHash = ""
-                    }
-                }
             }
+        }
+
+        // Details column: full height on the right, so its headline sits at the
+        // window's top margin instead of below the toolbar.
+        DetailPanel {
+            id: detailPanel
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            anchors.topMargin: Tokens.padding.large
+            anchors.bottomMargin: Tokens.padding.large
+            anchors.rightMargin: Tokens.padding.large
+            width: win.detailWidth
+            engine: win.engine
+            hash: win.selectedHash
         }
 
         Text {

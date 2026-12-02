@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// MD3 determinate linear progress indicator: 4 dp active indicator that fills
-// from 0 % to 100 %, 4 dp track after a 4 dp gap, a stop indicator at the end,
-// and a wavy active indicator while the transfer is moving.
+// MD3 determinate linear progress indicator: a constant 4 dp active indicator
+// that fills from 0 % to 100 %, 4 dp track after a 4 dp gap, and a stop
+// indicator at the end. The shape never changes with the transfer.
 // Reference: m3.material.io/components/progress-indicators/specs
 
 import QtQuick
@@ -29,76 +29,44 @@ Item {
     implicitHeight: Tokens.padding.small
     implicitWidth: Tokens.font.body.medium.pointSize * 20
 
-    // Clipping container: the wave is drawn over the full width so its
-    // wavelength stays constant, and only the active part is revealed.
-    Item {
-        id: waveClip
+    // The wave draws itself up to the current value with the pen's round cap;
+    // its length is tied to the full track so the wavelength stays constant.
+    WavyLine {
+        id: wave
 
         anchors.verticalCenter: parent.verticalCenter
-        width: root.activeWidth
-        height: root.height
-        clip: true
+        width: root.width
+        implicitHeight: root.lineWidth * wave.amplitudeMultiplier * 2 + root.lineWidth
+        lineWidth: root.lineWidth
+        frequency: root.downloading ? 18 : 6
+        startX: 0
+        fullLength: root.width
+        value: root.clamped
+        visible: root.clamped > 0
+        amplitudeMultiplier: root.wavy ? 0.5 : 0
+        color: root.ready ? root.palette.colours.primary : "transparent"
 
-        Behavior on width {
+        Behavior on value {
             NumberAnimation {
                 duration: Tokens.anim.durations.normal
                 easing: Tokens.anim.standard
             }
         }
 
-        WavyLine {
-            id: wave
-
-            width: root.width
-            // The wave needs its own vertical room or it draws nothing.
-            implicitHeight: root.lineWidth * (root.wavy ? 0.5 : 0) * 2 + root.lineWidth
-            lineWidth: root.lineWidth
-            frequency: root.downloading ? 18 : 6
-            startX: 0
-            fullLength: root.width
-            amplitudeMultiplier: root.wavy ? 0.5 : 0
-            color: root.ready ? root.palette.colours.primary : "transparent"
-
-            Behavior on amplitudeMultiplier {
-                NumberAnimation {
-                    duration: Tokens.anim.durations.expressiveFastEffects
-                    easing: Tokens.anim.expressiveFastEffects
-                }
-            }
-
-            NumberAnimation on waveProgress {
-                running: root.wavy
-                from: 0
-                to: 1
-                duration: 1000
-                loops: Animation.Infinite
-                easing.type: Easing.Linear
-            }
-        }
-    }
-
-    Rectangle {
-        id: track
-
-        x: Math.min(parent.width, root.activeWidth + root.gap)
-        anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(0, parent.width - x)
-        height: root.lineWidth
-        radius: Tokens.rounding.full
-        color: root.ready ? root.palette.colours.secondaryContainer : "transparent"
-
-        Behavior on x {
+        Behavior on amplitudeMultiplier {
             NumberAnimation {
-                duration: Tokens.anim.durations.normal
-                easing: Tokens.anim.standard
+                duration: Tokens.anim.durations.expressiveFastEffects
+                easing: Tokens.anim.expressiveFastEffects
             }
         }
 
-        Behavior on width {
-            NumberAnimation {
-                duration: Tokens.anim.durations.normal
-                easing: Tokens.anim.standard
-            }
+        NumberAnimation on waveProgress {
+            running: root.wavy
+            from: 0
+            to: 1
+            duration: 1000
+            loops: Animation.Infinite
+            easing.type: Easing.Linear
         }
     }
 
@@ -110,6 +78,8 @@ Item {
         width: root.lineWidth / 2
         height: width
         radius: Tokens.rounding.full
-        color: root.ready ? root.palette.colours.onSecondaryContainer : "transparent"
+        // A full track has no stop indicator: the fill reaches the end.
+        visible: root.clamped < 1
+        color: root.ready ? root.palette.colours.onSurfaceVariant : "transparent"
     }
 }
