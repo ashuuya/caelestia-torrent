@@ -33,7 +33,7 @@ Rectangle {
 
     // Segmented list: 8 dp segments; the group's outer edges follow the pane
     // radius, and a selected row rounds deeper than the rest.
-    readonly property real corner: root.selected ? root.height / 2 : Tokens.rounding.small
+    readonly property real corner: root.selected ? Tokens.rounding.extraLarge : Tokens.rounding.small
     readonly property real outerCorner: Math.max(root.corner, Tokens.rounding.large)
 
     signal activated(bool shift)
@@ -98,13 +98,21 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: Tokens.padding.medium
-        anchors.rightMargin: Tokens.padding.small
+        anchors.leftMargin: Tokens.padding.extraLarge
+        anchors.rightMargin: Tokens.padding.extraLarge
         spacing: Tokens.spacing.medium
 
         Column {
             width: parent.width - actions.width - Tokens.spacing.medium
-            spacing: Tokens.spacing.small
+            spacing: Tokens.spacing.extraSmall
+
+            Text {
+                width: parent.width
+                text: Format.stateLabel(root.state)
+                color: root.palette.colours.onSurfaceVariant
+                font: Tokens.font.label.small
+                elide: Text.ElideRight
+            }
 
             Text {
                 width: parent.width
@@ -118,13 +126,7 @@ Rectangle {
                 spacing: Tokens.spacing.small
 
                 Text {
-                    text: Format.stateLabel(root.state)
-                    color: root.palette.colours.onSurfaceVariant
-                    font: Tokens.font.label.small
-                }
-
-                Text {
-                    text: `· ${Format.bytes(root.size)}`
+                    text: Format.bytes(root.size)
                     color: root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                 }

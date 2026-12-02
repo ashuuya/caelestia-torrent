@@ -378,10 +378,9 @@ FloatingWindow {
                             implicitWidth: parent.height
                             onClicked: {
                                 if (win.multiSelection.length > 0) {
-                                    for (const h of win.multiSelection)
-                                        win.engine.remove(h, false);
-                                    win.multiSelection = [];
-                                    win.selectedHash = "";
+                                    deleteDialog.targetHashes = win.multiSelection.slice();
+                                    deleteDialog.targetName = "Выбрано торрентов: " + win.multiSelection.length;
+                                    deleteDialog.open = true;
                                 } else {
                                     win.pickTorrent();
                                 }
@@ -486,7 +485,7 @@ FloatingWindow {
                                 }
                                 onToggleClicked: paused ? win.engine.resume(hash) : win.engine.pause(hash)
                                 onDeleteClicked: {
-                                    deleteDialog.targetHash = hash;
+                                    deleteDialog.targetHashes = [hash];
                                     deleteDialog.targetName = name;
                                     deleteDialog.open = true;
                                 }
@@ -608,11 +607,11 @@ FloatingWindow {
     CsDialog {
         id: deleteDialog
 
-        property string targetHash: ""
+        property var targetHashes: []
         property string targetName: ""
 
         anchors.fill: parent
-        title: "Удалить торрент"
+        title: deleteDialog.targetHashes.length > 1 ? "Удалить торренты" : "Удалить торрент"
 
         Column {
             width: parent.width
@@ -643,9 +642,10 @@ FloatingWindow {
                     text: "Удалить с файлами"
                     danger: true
                     onClicked: {
-                        win.engine.remove(deleteDialog.targetHash, true);
-                        if (win.selectedHash === deleteDialog.targetHash)
-                            win.selectedHash = "";
+                        for (const h of deleteDialog.targetHashes)
+                            win.engine.remove(h, true);
+                        win.selectedHash = "";
+                        win.multiSelection = [];
                         deleteDialog.open = false;
                     }
                 }
@@ -653,9 +653,10 @@ FloatingWindow {
                 CsButton {
                     text: "Оставить файлы"
                     onClicked: {
-                        win.engine.remove(deleteDialog.targetHash, false);
-                        if (win.selectedHash === deleteDialog.targetHash)
-                            win.selectedHash = "";
+                        for (const h of deleteDialog.targetHashes)
+                            win.engine.remove(h, false);
+                        win.selectedHash = "";
+                        win.multiSelection = [];
                         deleteDialog.open = false;
                     }
                 }
