@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// MD3 connected button group: buttons sit next to each other with a 2 dp gap,
-// stay square (8 dp) and hug their content; the selected one is filled with
-// secondaryContainer (m3.material.io/components/button-groups).
+// MD3 connected button group with single-select: the segments share one row
+// with a 2 dp gap, the outer ends are pills and the inner corners stay square
+// (m3.material.io/components/button-groups). The selected segment morphs into
+// a pill; the group hugs its labels.
 
 import QtQuick
 import QtQuick.Layouts
@@ -16,6 +17,7 @@ Row {
     readonly property bool ready: root.palette.ready
     readonly property real gap: Tokens.padding.extraSmall / 2
     readonly property int duration: Tokens.anim.durations.expressiveFastEffects
+    readonly property int count: Math.max(1, root.options.length)
 
     // [{ value, text, icon }]
     property var options: []
@@ -33,19 +35,28 @@ Row {
             id: segment
 
             required property var modelData
+            required property int index
 
             readonly property bool current: root.value === segment.modelData.value
-            // MD3 Expressive: a square (8 dp) button morphs into a pill while
-            // held and back to square when another one is selected.
-            readonly property bool rounded: segment.current || stateLayer.pressed
+            readonly property bool first: segment.index === 0
+            readonly property bool last: segment.index === root.count - 1
+            // Connected groups keep the outer ends round and the inner corners
+            // square; only the selected segment becomes a full pill.
+            readonly property real outer: segment.height / 2
+            readonly property real inner: Tokens.rounding.small
+            property real corner: segment.current ? segment.outer : segment.inner
             readonly property color content: !root.ready ? "transparent" : segment.current ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
 
             width: labelRow.implicitWidth + Tokens.padding.large * 2
             height: root.height
-            radius: segment.rounded ? segment.height / 2 : Tokens.rounding.small
+            radius: segment.corner
+            topLeftRadius: segment.first ? segment.outer : segment.corner
+            topRightRadius: segment.last ? segment.outer : segment.corner
+            bottomLeftRadius: segment.first ? segment.outer : segment.corner
+            bottomRightRadius: segment.last ? segment.outer : segment.corner
             color: !root.ready ? "transparent" : segment.current ? root.palette.colours.secondaryContainer : root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
 
-            Behavior on radius {
+            Behavior on corner {
                 NumberAnimation {
                     duration: root.duration
                     easing: Tokens.anim.expressiveFastSpatial
@@ -63,7 +74,11 @@ Row {
                 id: stateLayer
 
                 anchors.fill: parent
-                radius: segment.radius
+                radius: segment.corner
+                topLeftRadius: segment.topLeftRadius
+                topRightRadius: segment.topRightRadius
+                bottomLeftRadius: segment.bottomLeftRadius
+                bottomRightRadius: segment.bottomRightRadius
                 color: segment.content
                 onClicked: root.selected(segment.modelData.value)
             }

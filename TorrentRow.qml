@@ -30,6 +30,7 @@ Rectangle {
     property bool last: false
     // index is a context property of the delegate, invisible inside this file
     property int rowIndex: 0
+    readonly property bool held: rowMouse.pressed
 
     // Segmented list: a selected row and the group's outer edges round deep,
     // every inner corner between neighbours stays minimal.
@@ -41,13 +42,14 @@ Rectangle {
     signal toggleClicked()
     signal deleteClicked()
 
-    // 16 top + content + 8 gap + 8 indicator + 12 bottom.
-    height: content.implicitHeight + Tokens.padding.large * 2 + Tokens.padding.small
-    topLeftRadius: root.first || root.selected ? root.cornerDeep : root.cornerTight
-    topRightRadius: root.first || root.selected ? root.cornerDeep : root.cornerTight
-    bottomLeftRadius: root.last || root.selected ? root.cornerDeep : root.cornerTight
-    bottomRightRadius: root.last || root.selected ? root.cornerDeep : root.cornerTight
-    color: root.selected ? root.palette.layer(root.palette.colours.secondaryContainer, 1) : hover.hovered ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 1) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
+    // Same vertical rhythm as a Caelestia ConnectedRect row: 16 dp above
+    // and below the content; the indicator sits in the lower padding.
+    height: content.implicitHeight + Tokens.padding.large * 2
+    topLeftRadius: root.first || root.selected || root.held ? root.cornerDeep : root.cornerTight
+    topRightRadius: root.first || root.selected || root.held ? root.cornerDeep : root.cornerTight
+    bottomLeftRadius: root.last || root.selected || root.held ? root.cornerDeep : root.cornerTight
+    bottomRightRadius: root.last || root.selected || root.held ? root.cornerDeep : root.cornerTight
+    color: root.selected ? root.palette.layer(root.palette.colours.secondaryContainer, 1) : hover.hovered || root.held ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 1) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
 
     Behavior on topLeftRadius {
         NumberAnimation {
@@ -105,12 +107,14 @@ Rectangle {
 
         visible: false
         font: Tokens.font.label.small
-        text: "100%"
+        text: "1000%"
     }
 
     readonly property real percentBoxWidth: Math.ceil(percentMetrics.implicitWidth)
 
     MouseArea {
+        id: rowMouse
+
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: mouse => root.activated((mouse.modifiers & Qt.ShiftModifier) !== 0)
@@ -121,15 +125,17 @@ Rectangle {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.topMargin: Tokens.padding.large
+        // The title sits on the row's centre line; the meta line above it
+        // is what pushes the block up.
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: -metaRow.height / 2
         anchors.leftMargin: Tokens.padding.extraLarge
         anchors.rightMargin: Tokens.padding.extraLarge
         spacing: Tokens.spacing.medium
 
         Column {
             width: parent.width - actions.width - Tokens.spacing.medium
-            spacing: Tokens.spacing.extraSmall
+            spacing: 0
 
             // Status, size, speeds and ETA share one baseline; speed values
             // sit in fixed slots so the line never shifts.
@@ -231,7 +237,10 @@ Rectangle {
         Row {
             id: actions
 
+            // The content block sits half a meta line above the row's centre,
+            // so the actions need the same offset back down.
             anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: metaRow.height / 2
             spacing: Tokens.spacing.extraSmall
             opacity: hover.hovered ? 1 : 0
             // Slides in from the trailing edge like an M3 Expressive swipe.
@@ -277,7 +286,7 @@ Rectangle {
         // Keep the indicator clear of the row's rounded corners.
         anchors.leftMargin: Tokens.padding.extraLarge
         anchors.rightMargin: hover.hovered ? Tokens.padding.extraLarge + actions.width + Tokens.spacing.medium : Tokens.padding.extraLarge
-        anchors.bottomMargin: Tokens.padding.medium
+        anchors.bottomMargin: Tokens.padding.small
         value: root.progress
 
         Behavior on anchors.rightMargin {

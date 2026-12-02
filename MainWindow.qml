@@ -323,7 +323,7 @@ FloatingWindow {
                 id: topRow
 
                 width: parent.width
-                height: Tokens.padding.large * 3
+                height: searchField.implicitHeight
                 spacing: Tokens.spacing.small
 
                 // MD3 floating toolbar: one rounded container holding flat icon
@@ -416,10 +416,6 @@ FloatingWindow {
                     id: searchField
                     width: implicitWidth
                     maxWidth: parent.width - actionBar.width - Tokens.spacing.small
-                    // Collapsed, the field leaves on the right as much room as
-                    // the toolbar takes on the left.
-                    collapsedGutter: actionBar.width + Tokens.spacing.small
-                    height: parent.height
                     placeholder: "Поиск"
                     onTextChanged: queryTimer.restart()
                 }
@@ -474,7 +470,7 @@ FloatingWindow {
 
                             anchors.fill: parent
                             anchors.margins: Tokens.spacing.extraSmall
-                            spacing: Tokens.spacing.extraSmall / 2
+                            spacing: Tokens.spacing.extraSmall
                             model: win.filtered ? filteredModel : win.engine.model
 
                             delegate: TorrentRow {
@@ -499,10 +495,38 @@ FloatingWindow {
                                 }
                             }
 
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: Tokens.spacing.medium
+                                visible: list.count === 0 && !win.engine.loaded && win.engine.error === ""
+
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    implicitWidth: spinner.implicitSize + Tokens.padding.large * 2
+                                    implicitHeight: spinner.implicitSize + Tokens.padding.large * 2
+                                    radius: Tokens.rounding.full
+                                    color: win.paletteReady ? win.palette.colours.primaryContainer : "transparent"
+
+                                    CsLoadingIndicator {
+                                        id: spinner
+                                        anchors.centerIn: parent
+                                        implicitSize: Math.round(Tokens.font.icon.large.pointSize * 1.5)
+                                        color: win.paletteReady ? win.palette.colours.onPrimaryContainer : "transparent"
+                                    }
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: win.engine.running ? "Загрузка торрентов…" : "Запуск движка…"
+                                    color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
+                                    font: Tokens.font.body.medium
+                                }
+                            }
+
                             Text {
                                 anchors.centerIn: parent
-                                visible: list.count === 0 && (!win.engine.running || win.engine.loaded)
-                                text: win.engine.running ? "Пока пусто. Добавьте magnet-ссылку или .torrent." : "Движок не запущен."
+                                visible: list.count === 0 && win.engine.loaded
+                                text: "Пока пусто. Добавьте magnet-ссылку или .torrent."
                                 color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
                                 font: Tokens.font.body.medium
                             }
@@ -518,7 +542,6 @@ FloatingWindow {
                         CsSegmentedButtons {
                             id: filterButtons
 
-                            width: parent.width
                             options: win.filterOptions
                             value: win.filterMode
                             onSelected: value => win.filterMode = value

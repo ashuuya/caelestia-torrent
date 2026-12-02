@@ -110,8 +110,16 @@ CsDialog {
 
                         width: fileList.width
                         height: rowContent.implicitHeight + Tokens.padding.small * 2
-                        radius: Tokens.rounding.small
-                        color: hover.hovered ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 1) : "transparent"
+                        readonly property bool held: fileMouse.pressed
+                        radius: hover.hovered || fileRow.held ? Tokens.rounding.large : Tokens.rounding.small
+                        color: hover.hovered || fileRow.held ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 1) : "transparent"
+
+                        Behavior on radius {
+                            NumberAnimation {
+                                duration: Tokens.anim.durations.expressiveFastEffects
+                                easing: Tokens.anim.standard
+                            }
+                        }
 
                         HoverHandler {
                             id: hover
@@ -141,6 +149,8 @@ CsDialog {
                         }
 
                         MouseArea {
+                            id: fileMouse
+
                             anchors.fill: parent
                             onClicked: root.toggle(fileRow.modelData)
                         }

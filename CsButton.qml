@@ -24,6 +24,7 @@ Rectangle {
     // Overrides the derived content colour; transparent means "use the role".
     property color foreground: "transparent"
     property real stateLayerOpacity: 1
+    readonly property bool hovered: stateLayer.containsMouse
     signal clicked()
 
     readonly property bool iconOnly: root.text === "" && root.icon !== ""

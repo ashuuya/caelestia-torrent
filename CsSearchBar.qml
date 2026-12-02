@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// MD3 expressive search bar: collapsed until focused, then morphs open to the
-// full width. The search glyph sits on the trailing edge, clear in front of it.
+// MD3 expressive search bar: one fixed width, no focus morph. The search glyph
+// sits on the leading edge, clear on the trail.
 
 import QtQuick
 import Caelestia.Config
@@ -11,25 +11,25 @@ Rectangle {
     id: root
 
     readonly property var palette: CaelestiaPalette.Palette
-    readonly property bool expanded: input.activeFocus
 
     property alias text: input.text
     property string placeholder: ""
     property real maxWidth: Tokens.font.body.medium.pointSize * 20
-    // Space kept free on the trailing side when collapsed.
-    property real collapsedGutter: 0
 
     signal accepted()
 
     implicitHeight: Math.ceil(input.implicitHeight + Tokens.padding.large * 2)
-    implicitWidth: root.expanded ? root.maxWidth : Math.max(root.implicitHeight * 2, root.maxWidth - root.collapsedGutter)
+    implicitWidth: root.maxWidth
     radius: Tokens.rounding.full
-    color: root.palette.layer(root.palette.colours.surfaceContainer, 1)
+    // Same material as Caelestia's settings search: the lowest container on a
+    // fixed 1 dp outlineVariant border, so focus changes colour only.
+    color: root.palette.ready ? root.palette.colours.surfaceContainerLowest : "transparent"
+    border.width: 1
+    border.color: !root.palette.ready ? "transparent" : input.activeFocus ? root.palette.colours.primary : root.palette.colours.outlineVariant
 
-    Behavior on implicitWidth {
-        NumberAnimation {
-            duration: Tokens.anim.durations.expressiveFastEffects
-            easing: Tokens.anim.expressiveFastEffects
+    Behavior on border.color {
+        ColorAnimation {
+            duration: Tokens.anim.durations.normal
         }
     }
 
@@ -39,23 +39,27 @@ Rectangle {
     }
 
     CsIcon {
-        id: trailing
+        id: leading
 
-        anchors.right: parent.right
-        anchors.rightMargin: Tokens.padding.large
+        anchors.left: parent.left
+        anchors.leftMargin: Tokens.padding.large
         anchors.verticalCenter: parent.verticalCenter
         text: "search"
-        visible: root.text === ""
         color: root.palette.colours.onSurfaceVariant
     }
 
     CsButton {
         id: clearButton
 
-        anchors.centerIn: trailing
+        anchors.right: parent.right
+        anchors.rightMargin: Tokens.padding.large
+        anchors.verticalCenter: parent.verticalCenter
+        implicitHeight: Tokens.font.icon.medium.pointSize + Tokens.padding.medium + Tokens.padding.small
         visible: root.text !== ""
         icon: "close"
         radiusMorph: false
+        // The circular container appears only while the pointer is over it.
+        flat: !clearButton.hovered
         onClicked: input.text = ""
     }
 
@@ -63,13 +67,13 @@ Rectangle {
         id: input
 
         anchors.fill: parent
-        anchors.leftMargin: Tokens.padding.large
-        anchors.rightMargin: Tokens.padding.large * 2 + trailing.implicitWidth + (clearButton.visible ? clearButton.width : 0)
+        anchors.leftMargin: Tokens.padding.large + leading.implicitWidth + Tokens.spacing.medium
+        anchors.rightMargin: Tokens.padding.large + (clearButton.visible ? clearButton.width + Tokens.spacing.small : 0)
         verticalAlignment: TextInput.AlignVCenter
         color: root.palette.colours.onSurface
         selectionColor: root.palette.colours.primary
         selectedTextColor: root.palette.colours.onPrimary
-        font: Tokens.font.body.medium
+        font: Tokens.font.body.large
         clip: true
         onAccepted: root.accepted()
 

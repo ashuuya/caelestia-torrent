@@ -222,7 +222,7 @@ Rectangle {
 
                         Rectangle {
                             width: parent.width
-                            height: sectionRows.implicitHeight + Tokens.padding.extraSmall * 2
+                            height: sectionRows.implicitHeight
                             radius: Tokens.rounding.large
                             color: root.palette.layer(root.palette.colours.surfaceContainerLow, 1)
 
@@ -230,7 +230,6 @@ Rectangle {
                                 id: sectionRows
 
                                 anchors.top: parent.top
-                                anchors.topMargin: Tokens.padding.extraSmall
                                 width: parent.width
 
                                 Repeater {
@@ -238,14 +237,31 @@ Rectangle {
 
                                     model: modelData.rows
 
-                                    delegate: Item {
+                                    delegate: Rectangle {
                                         id: infoRow
 
                                         required property var modelData
                                         required property int index
 
+                                        readonly property bool actionable: infoRow.modelData[0] === "Каталог" && root.torrent !== null
+                                        readonly property bool first: infoRow.index === 0
+                                        readonly property bool last: infoRow.index === sectionRowsRepeater.count - 1
+                                        readonly property real outerCorner: Tokens.rounding.large
+                                        readonly property real innerCorner: Tokens.rounding.small
+
                                         width: sectionRows.width
                                         height: infoTexts.implicitHeight + Tokens.padding.medium * 2
+                                        topLeftRadius: infoRow.first ? infoRow.outerCorner : infoRow.innerCorner
+                                        topRightRadius: infoRow.first ? infoRow.outerCorner : infoRow.innerCorner
+                                        bottomLeftRadius: infoRow.last ? infoRow.outerCorner : infoRow.innerCorner
+                                        bottomRightRadius: infoRow.last ? infoRow.outerCorner : infoRow.innerCorner
+                                        color: infoRow.actionable && (infoMouse.pressed || infoMouse.containsMouse) ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 1) : "transparent"
+
+                                        Behavior on color {
+                                            ColorAnimation {
+                                                duration: Tokens.anim.durations.normal
+                                            }
+                                        }
 
                                         Row {
                                             id: infoTexts
@@ -274,8 +290,11 @@ Rectangle {
                                         }
 
                                         MouseArea {
+                                            id: infoMouse
+
                                             anchors.fill: parent
-                                            enabled: infoRow.modelData[0] === "Каталог" && root.torrent !== null
+                                            enabled: infoRow.actionable
+                                            hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: Quickshell.execDetached(["xdg-open", root.torrent.save_path])
                                         }
@@ -335,16 +354,53 @@ Rectangle {
                                 readonly property bool last: index === root.files.length - 1
                                 readonly property real corner: Tokens.rounding.small
                                 readonly property real outerCorner: Tokens.rounding.large
+                                readonly property bool held: fileMouse.pressed
 
                                 width: fileRows.width
                                 height: fileColumn.implicitHeight + Tokens.padding.small * 2
-                                topLeftRadius: fileRow.first ? fileRow.outerCorner : fileRow.corner
-                                topRightRadius: fileRow.first ? fileRow.outerCorner : fileRow.corner
-                                bottomLeftRadius: fileRow.last ? fileRow.outerCorner : fileRow.corner
-                                bottomRightRadius: fileRow.last ? fileRow.outerCorner : fileRow.corner
-                                color: skipped ? root.palette.layer(root.palette.colours.surfaceContainerLow, 0.5) : root.palette.layer(root.palette.colours.surfaceContainerLow, 1)
+                                topLeftRadius: fileRow.first || fileRow.held ? fileRow.outerCorner : fileRow.corner
+                                topRightRadius: fileRow.first || fileRow.held ? fileRow.outerCorner : fileRow.corner
+                                bottomLeftRadius: fileRow.last || fileRow.held ? fileRow.outerCorner : fileRow.corner
+                                bottomRightRadius: fileRow.last || fileRow.held ? fileRow.outerCorner : fileRow.corner
+                                color: fileRow.held ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 1) : skipped ? root.palette.layer(root.palette.colours.surfaceContainerLow, 0.5) : root.palette.layer(root.palette.colours.surfaceContainerLow, 1)
+
+                                Behavior on topLeftRadius {
+                                    NumberAnimation {
+                                        duration: Tokens.anim.durations.expressiveFastEffects
+                                        easing: Tokens.anim.standard
+                                    }
+                                }
+
+                                Behavior on topRightRadius {
+                                    NumberAnimation {
+                                        duration: Tokens.anim.durations.expressiveFastEffects
+                                        easing: Tokens.anim.standard
+                                    }
+                                }
+
+                                Behavior on bottomLeftRadius {
+                                    NumberAnimation {
+                                        duration: Tokens.anim.durations.expressiveFastEffects
+                                        easing: Tokens.anim.standard
+                                    }
+                                }
+
+                                Behavior on bottomRightRadius {
+                                    NumberAnimation {
+                                        duration: Tokens.anim.durations.expressiveFastEffects
+                                        easing: Tokens.anim.standard
+                                    }
+                                }
+
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Tokens.anim.durations.normal
+                                    }
+                                }
 
                                 MouseArea {
+                                    id: fileMouse
+
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {

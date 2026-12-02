@@ -55,13 +55,14 @@ Item {
 
         Behavior on amplitudeMultiplier {
             NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastEffects
+                // Slow enough that finishing a download does not snap the wave flat.
+                duration: Tokens.anim.durations.expressiveSlowEffects
                 easing: Tokens.anim.expressiveFastEffects
             }
         }
 
         NumberAnimation on waveProgress {
-            running: root.wavy
+            running: root.wavy || wave.amplitudeMultiplier > 0.01
             from: 0
             to: 1
             duration: 1000
