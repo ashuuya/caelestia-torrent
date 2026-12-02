@@ -29,21 +29,15 @@ Item {
     implicitHeight: Tokens.padding.small
     implicitWidth: Tokens.font.body.medium.pointSize * 20
 
-    WavyLine {
-        id: wave
+    // Clipping container: the wave is drawn over the full width so its
+    // wavelength stays constant, and only the active part is revealed.
+    Item {
+        id: waveClip
 
         anchors.verticalCenter: parent.verticalCenter
         width: root.activeWidth
-        // The wave needs its own vertical room or it draws nothing.
-        implicitHeight: root.lineWidth * (root.wavy ? 0.5 : 0) * 2 + root.lineWidth
-        lineWidth: root.lineWidth
-        frequency: root.downloading ? 18 : 6
-        startX: 0
-        fullLength: root.activeWidth
-        // The wave must not paint past its own width while the value jumps.
+        height: root.height
         clip: true
-        amplitudeMultiplier: root.wavy ? 0.5 : 0
-        color: root.ready ? root.palette.colours.primary : "transparent"
 
         Behavior on width {
             NumberAnimation {
@@ -52,20 +46,34 @@ Item {
             }
         }
 
-        Behavior on amplitudeMultiplier {
-            NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastEffects
-                easing: Tokens.anim.expressiveFastEffects
-            }
-        }
+        WavyLine {
+            id: wave
 
-        NumberAnimation on waveProgress {
-            running: root.wavy
-            from: 0
-            to: 1
-            duration: 1000
-            loops: Animation.Infinite
-            easing.type: Easing.Linear
+            width: root.width
+            // The wave needs its own vertical room or it draws nothing.
+            implicitHeight: root.lineWidth * (root.wavy ? 0.5 : 0) * 2 + root.lineWidth
+            lineWidth: root.lineWidth
+            frequency: root.downloading ? 18 : 6
+            startX: 0
+            fullLength: root.width
+            amplitudeMultiplier: root.wavy ? 0.5 : 0
+            color: root.ready ? root.palette.colours.primary : "transparent"
+
+            Behavior on amplitudeMultiplier {
+                NumberAnimation {
+                    duration: Tokens.anim.durations.expressiveFastEffects
+                    easing: Tokens.anim.expressiveFastEffects
+                }
+            }
+
+            NumberAnimation on waveProgress {
+                running: root.wavy
+                from: 0
+                to: 1
+                duration: 1000
+                loops: Animation.Infinite
+                easing.type: Easing.Linear
+            }
         }
     }
 

@@ -589,35 +589,35 @@ QtObject {
 
     signal torrentPending(string hash, string name, var files)
 
-    function _hashes() {
-        const out = [];
-        for (let i = 0; i < root.model.count; i++)
-            out.push(root.model.get(i).hash);
-        return out;
-    }
-
-    property var _beforeAdd: []
+    // The add response names the torrent, so there is no need to diff the
+    // model; diffing also broke when the same torrent was re-added.
+    property string _awaitHash: ""
     property bool _pendingChoose: false
     property int _pendingTries: 0
-
-    function _scanPending() {
-        for (let i = 0; i < root.model.count; i++) {
-            const t = root.model.get(i);
-            if (root._beforeAdd.indexOf(t.hash) < 0) {
-                pendingTimer.stop();
-                root.fetchFiles(t.hash, files => root.torrentPending(t.hash, t.name, files));
-                return true;
-            }
-        }
-        return false;
-    }
 
     property Timer pendingTimer: Timer {
         interval: 300
         repeat: true
-        onTriggered: {
-            if (root._scanPending() || ++root._pendingTries > 10)
-                stop();
+        onTriggered: root._checkPending()
+    }
+
+    function _checkPending() {
+        if (root._awaitHash === "") {
+            pendingTimer.stop();
+            return;
+        }
+        for (let i = 0; i < root.model.count; i++) {
+            const t = root.model.get(i);
+            if (t.hash === root._awaitHash) {
+                pendingTimer.stop();
+                root._awaitHash = "";
+                root.fetchFiles(t.hash, files => root.torrentPending(t.hash, t.name, files));
+                return;
+            }
+        }
+        if (++root._pendingTries > 10) {
+            pendingTimer.stop();
+            root._awaitHash = "";
         }
     }
 
@@ -626,7 +626,6 @@ QtObject {
             return;
         const item = root._uploadQueue.shift();
         const encodedPath = item.path.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-        root._beforeAdd = item.choose ? root._hashes() : [];
         root._pendingChoose = item.choose;
         root._pendingTries = 0;
         root._uploadConfig = `url = "${root.apiBase}/torrents/add"\nheader = "Authorization: Bearer ${root.apiKey}"\nform = "torrents=@\\"${encodedPath}\\""\n`
@@ -642,7 +641,7 @@ QtObject {
 
     property Process uploader: Process {
         id: uploader
-        command: ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-K", "-"]
+        command: ["curl", "-s", "-w", "\\n%{http_code}", "-K", "-"]
         stdinEnabled: true
         // Closing stdin is what makes curl act on -K -; without it curl waits
         // for EOF and the upload never starts.
@@ -653,12 +652,24 @@ QtObject {
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: {
-                const code = text.trim();
-                if (!code.startsWith("2"))
+                const split = text.lastIndexOf("\n");
+                const body = split >= 0 ? text.substring(0, split) : "";
+                const code = (split >= 0 ? text.substring(split + 1) : text).trim();
+                if (!code.startsWith("2")) {
                     console.log(`caelestia-torrent: torrent upload failed with HTTP ${code}`);
+                } else if (root._pendingChoose) {
+                    try {
+                        const added = JSON.parse(body).added_torrent_ids || [];
+                        if (added.length > 0) {
+                            root._awaitHash = added[0];
+                            root._pendingTries = 0;
+                            root.pendingTimer.start();
+                        }
+                    } catch (e) {
+                        console.log("caelestia-torrent: cannot read the add response");
+                    }
+                }
                 root.fetchSyncNow();
-                if (root._pendingChoose)
-                    root.pendingTimer.start();
                 root.uploadNext();
             }
         }

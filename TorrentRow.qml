@@ -40,7 +40,7 @@ Rectangle {
     signal toggleClicked()
     signal deleteClicked()
 
-    height: content.implicitHeight + Tokens.padding.medium * 2
+    height: content.implicitHeight + Tokens.padding.large * 2
     topLeftRadius: root.first ? root.outerCorner : root.corner
     topRightRadius: root.first ? root.outerCorner : root.corner
     bottomLeftRadius: root.last ? root.outerCorner : root.corner
@@ -104,7 +104,7 @@ Rectangle {
 
         Column {
             width: parent.width - actions.width - Tokens.spacing.medium
-            spacing: Tokens.spacing.extraSmall
+            spacing: Tokens.spacing.small
 
             Text {
                 width: parent.width
@@ -191,9 +191,10 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.leftMargin: Tokens.padding.large
-        anchors.rightMargin: Tokens.padding.large
-        anchors.bottomMargin: Tokens.padding.small
+        // Keep the indicator clear of the row's rounded corners.
+        anchors.leftMargin: Tokens.padding.extraLarge
+        anchors.rightMargin: Tokens.padding.extraLarge
+        anchors.bottomMargin: Tokens.padding.medium
         value: root.progress
         // Wave only while bytes are actually moving; a finished or paused
         // transfer settles into the flat indicator.

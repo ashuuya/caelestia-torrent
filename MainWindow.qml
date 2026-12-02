@@ -368,12 +368,24 @@ FloatingWindow {
                             onClicked: settingsDialog.openWith()
                         }
 
+                        // With a keyboard selection the action slot becomes
+                        // "delete the selected torrents".
                         CsButton {
-                            icon: "add"
-                            primary: true
+                            icon: win.multiSelection.length > 0 ? "delete" : "add"
+                            primary: win.multiSelection.length === 0
+                            danger: win.multiSelection.length > 0
                             height: parent.height
                             implicitWidth: parent.height
-                            onClicked: win.pickTorrent()
+                            onClicked: {
+                                if (win.multiSelection.length > 0) {
+                                    for (const h of win.multiSelection)
+                                        win.engine.remove(h, false);
+                                    win.multiSelection = [];
+                                    win.selectedHash = "";
+                                } else {
+                                    win.pickTorrent();
+                                }
+                            }
                         }
 
                         CsButton {

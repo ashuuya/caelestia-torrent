@@ -67,6 +67,12 @@ CsDialog {
         root.checked = next;
     }
 
+    // Cancel drops the torrent that was added stopped for this dialog.
+    function cancel() {
+        root.engine.remove(root.hash, false);
+        root.open = false;
+    }
+
     function finish() {
         const skipped = [];
         for (let i = 0; i < root.files.length; i++)
@@ -105,7 +111,7 @@ CsDialog {
                         width: fileList.width
                         height: rowContent.implicitHeight + Tokens.padding.small * 2
                         radius: Tokens.rounding.small
-                        color: fileRow.hover.hovered ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 1) : "transparent"
+                        color: hover.hovered ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 1) : "transparent"
 
                         HoverHandler {
                             id: hover
@@ -156,10 +162,7 @@ CsDialog {
 
             CsButton {
                 text: "Отмена"
-                onClicked: {
-                    root.engine.torrentAction(root.hash, "start", "resume");
-                    root.open = false;
-                }
+                onClicked: root.cancel()
             }
         }
     }
