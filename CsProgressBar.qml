@@ -37,9 +37,11 @@ Item {
         // The wave needs its own vertical room or it draws nothing.
         implicitHeight: root.lineWidth * (root.wavy ? 0.5 : 0) * 2 + root.lineWidth
         lineWidth: root.lineWidth
-        frequency: root.downloading ? 12 : 6
+        frequency: root.downloading ? 18 : 6
         startX: 0
-        fullLength: root.width
+        fullLength: root.activeWidth
+        // The wave must not paint past its own width while the value jumps.
+        clip: true
         amplitudeMultiplier: root.wavy ? 0.5 : 0
         color: root.ready ? root.palette.colours.primary : "transparent"
 

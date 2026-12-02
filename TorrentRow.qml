@@ -33,7 +33,7 @@ Rectangle {
 
     // Segmented list: 8 dp segments; the group's outer edges follow the pane
     // radius, and a selected row rounds deeper than the rest.
-    readonly property real corner: root.selected ? Tokens.rounding.medium : Tokens.rounding.small
+    readonly property real corner: root.selected ? root.height / 2 : Tokens.rounding.small
     readonly property real outerCorner: Math.max(root.corner, Tokens.rounding.large)
 
     signal activated(bool shift)
@@ -46,6 +46,34 @@ Rectangle {
     bottomLeftRadius: root.last ? root.outerCorner : root.corner
     bottomRightRadius: root.last ? root.outerCorner : root.corner
     color: root.selected ? root.palette.layer(root.palette.colours.secondaryContainer, 1) : hover.hovered ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 1) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
+
+    Behavior on topLeftRadius {
+        NumberAnimation {
+            duration: Tokens.anim.durations.expressiveFastSpatial
+            easing: Tokens.anim.expressiveFastSpatial
+        }
+    }
+
+    Behavior on topRightRadius {
+        NumberAnimation {
+            duration: Tokens.anim.durations.expressiveFastSpatial
+            easing: Tokens.anim.expressiveFastSpatial
+        }
+    }
+
+    Behavior on bottomLeftRadius {
+        NumberAnimation {
+            duration: Tokens.anim.durations.expressiveFastSpatial
+            easing: Tokens.anim.expressiveFastSpatial
+        }
+    }
+
+    Behavior on bottomRightRadius {
+        NumberAnimation {
+            duration: Tokens.anim.durations.expressiveFastSpatial
+            easing: Tokens.anim.expressiveFastSpatial
+        }
+    }
 
     Behavior on color {
         ColorAnimation {
@@ -169,7 +197,7 @@ Rectangle {
         value: root.progress
         // Wave only while bytes are actually moving; a finished or paused
         // transfer settles into the flat indicator.
-        wavy: !root.paused && (root.dlspeed > 0 || root.upspeed > 0)
+        wavy: !root.paused && root.progress < 1 && root.dlspeed > 0
         downloading: root.dlspeed > 0
     }
 }

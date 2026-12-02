@@ -3,6 +3,7 @@
 // Main frameless window: torrent list, details, add/settings dialogs.
 
 import QtQuick
+import QtQuick.Dialogs
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
@@ -298,7 +299,8 @@ FloatingWindow {
             iconFill: 0
             foreground: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
             stateLayerOpacity: 0
-            implicitWidth: Tokens.font.icon.medium.pointSize + Tokens.padding.small
+            // Nexus IconButton: icon plus small padding on both sides.
+            implicitWidth: Tokens.font.icon.medium.pointSize + Tokens.padding.small * 2
             implicitHeight: implicitWidth
             onClicked: win.hideWindow()
         }
@@ -548,36 +550,40 @@ FloatingWindow {
         }
     }
 
-    // Torrent files are picked in the system file dialog (zenity), not in an
-    // in-app page; magnet links still arrive through the desktop entry.
-    // A fresh Process per launch: a Process object does not reliably start
-    // again once it has exited, which used to break the second pick.
+    // The system file dialog (xdg-desktop-portal) floats above the window and
+    // supports multi-select; magnet links still arrive through the entry.
     function pickTorrent() {
-        const picker = pickerComponent.createObject(win);
-        if (picker)
-            picker.running = true;
+        torrentDialog.open();
     }
 
-    Component {
-        id: pickerComponent
+    FileDialog {
+        id: torrentDialog
 
-        Process {
-            id: picker
+        title: "Добавить торренты"
+        fileMode: FileDialog.OpenFiles
+        nameFilters: ["Торренты (*.torrent)"]
+        currentFolder: "file://" + win.settings.savePath
 
-            command: ["zenity", "--file-selection", "--multiple", "--title=Добавить торренты", "--file-filter=Торренты (*.torrent) | *.torrent", "--filename=" + win.settings.savePath + "/"]
-
-            stdout: StdioCollector {
-                waitForEnd: true
-                onStreamFinished: {
-                    // zenity joins the selection with '|'.
-                    for (const picked of text.split("|")) {
-                        if (picked.trim() !== "")
-                            win.engine.addTorrentFile(picked.trim());
-                    }
-                    picker.destroy();
-                }
+        onAccepted: {
+            for (const url of selectedFiles) {
+                const path = decodeURIComponent(url.toString().replace("file://", ""));
+                win.engine.addTorrentFile(path);
             }
         }
+    }
+
+    Connections {
+        target: win.engine
+
+        function onTorrentPending(hash, name, files): void {
+            filesDialog.load(hash, name, files);
+        }
+    }
+
+    TorrentFilesDialog {
+        id: filesDialog
+        anchors.fill: parent
+        engine: win.engine
     }
 
     SettingsDialog {
@@ -665,7 +671,9 @@ FloatingWindow {
         sequence: "Escape"
         context: Qt.WindowShortcut
         onActivated: {
-            if (deleteDialog.open)
+            if (filesDialog.open)
+                filesDialog.open = false;
+            else if (deleteDialog.open)
                 deleteDialog.open = false;
             else if (settingsDialog.open)
                 settingsDialog.open = false;

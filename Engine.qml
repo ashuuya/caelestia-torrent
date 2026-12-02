@@ -337,14 +337,14 @@ QtObject {
 
     property Timer syncTimer: Timer {
         id: syncTimer
-        interval: 2000
+        interval: 1000
         repeat: true
         onTriggered: root.fetchSync()
     }
 
     property Timer transferTimer: Timer {
         id: transferTimer
-        interval: 5000
+        interval: 2000
         repeat: true
         onTriggered: root.fetchTransfer()
     }
@@ -578,19 +578,59 @@ QtObject {
 
     // Uploads .torrent files one at a time through curl. The API key is passed
     // on stdin, never in argv, so it does not show up in the process list.
+    // A .torrent picked from disk is added stopped so the file list can be
+    // chosen before any data is written.
     function addTorrentFile(path) {
         if (!root.running)
             return;
-        root._uploadQueue.push(String(path));
+        root._uploadQueue.push({path: String(path), choose: true});
         root.uploadNext();
+    }
+
+    signal torrentPending(string hash, string name, var files)
+
+    function _hashes() {
+        const out = [];
+        for (let i = 0; i < root.model.count; i++)
+            out.push(root.model.get(i).hash);
+        return out;
+    }
+
+    property var _beforeAdd: []
+    property bool _pendingChoose: false
+    property int _pendingTries: 0
+
+    function _scanPending() {
+        for (let i = 0; i < root.model.count; i++) {
+            const t = root.model.get(i);
+            if (root._beforeAdd.indexOf(t.hash) < 0) {
+                pendingTimer.stop();
+                root.fetchFiles(t.hash, files => root.torrentPending(t.hash, t.name, files));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    property Timer pendingTimer: Timer {
+        interval: 300
+        repeat: true
+        onTriggered: {
+            if (root._scanPending() || ++root._pendingTries > 10)
+                stop();
+        }
     }
 
     function uploadNext() {
         if (!root.running || uploader.running || root._uploadQueue.length === 0)
             return;
-        const path = root._uploadQueue.shift();
-        const encodedPath = path.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-        root._uploadConfig = `url = "${root.apiBase}/torrents/add"\nheader = "Authorization: Bearer ${root.apiKey}"\nform = "torrents=@\\"${encodedPath}\\""\n`;
+        const item = root._uploadQueue.shift();
+        const encodedPath = item.path.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+        root._beforeAdd = item.choose ? root._hashes() : [];
+        root._pendingChoose = item.choose;
+        root._pendingTries = 0;
+        root._uploadConfig = `url = "${root.apiBase}/torrents/add"\nheader = "Authorization: Bearer ${root.apiKey}"\nform = "torrents=@\\"${encodedPath}\\""\n`
+            + (item.choose ? 'form = "stopped=true"\n' : "");
         // The previous upload switched stdin off to make curl act on it;
         // it has to be back on before the next run.
         uploader.stdinEnabled = true;
@@ -617,6 +657,8 @@ QtObject {
                 if (!code.startsWith("2"))
                     console.log(`caelestia-torrent: torrent upload failed with HTTP ${code}`);
                 root.fetchSyncNow();
+                if (root._pendingChoose)
+                    root.pendingTimer.start();
                 root.uploadNext();
             }
         }
