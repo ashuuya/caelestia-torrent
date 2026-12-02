@@ -31,20 +31,20 @@ Rectangle {
     // index is a context property of the delegate, invisible inside this file
     property int rowIndex: 0
 
-    // Segmented list: 8 dp segments; the group's outer edges follow the pane
-    // radius, and a selected row rounds deeper than the rest.
-    readonly property real corner: root.selected ? Tokens.rounding.extraLarge : Tokens.rounding.small
-    readonly property real outerCorner: Math.max(root.corner, Tokens.rounding.large)
+    // Segmented list: a selected row and the group's outer edges round deep,
+    // every inner corner between neighbours stays minimal.
+    readonly property real cornerDeep: Tokens.rounding.extraLarge
+    readonly property real cornerTight: Tokens.rounding.small
 
     signal activated(bool shift)
     signal toggleClicked()
     signal deleteClicked()
 
     height: content.implicitHeight + Tokens.padding.large * 2
-    topLeftRadius: root.first ? root.outerCorner : root.corner
-    topRightRadius: root.first ? root.outerCorner : root.corner
-    bottomLeftRadius: root.last ? root.outerCorner : root.corner
-    bottomRightRadius: root.last ? root.outerCorner : root.corner
+    topLeftRadius: root.first || root.selected ? root.cornerDeep : root.cornerTight
+    topRightRadius: root.first || root.selected ? root.cornerDeep : root.cornerTight
+    bottomLeftRadius: root.last || root.selected ? root.cornerDeep : root.cornerTight
+    bottomRightRadius: root.last || root.selected ? root.cornerDeep : root.cornerTight
     color: root.selected ? root.palette.layer(root.palette.colours.secondaryContainer, 1) : hover.hovered ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 1) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
 
     Behavior on topLeftRadius {
