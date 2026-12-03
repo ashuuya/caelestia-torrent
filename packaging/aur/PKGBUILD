@@ -1,0 +1,30 @@
+# Maintainer: ashuuya
+pkgname=caelestia-torrent
+pkgver=0.12.0
+pkgrel=1
+pkgdesc="Torrent client with a Caelestia-style interface, powered by qbittorrent-nox"
+arch=('x86_64')
+url="https://github.com/ashuuya/caelestia-torrent"
+license=('GPL-3.0-or-later')
+depends=('caelestia-shell' 'qbittorrent-nox' 'libnotify' 'qt6-base')
+makedepends=('cmake' 'git')
+conflicts=('caelestia-torrent-git')
+source=("git+$url.git#tag=v$pkgver")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname"
+  git submodule update --init --recursive
+}
+
+build() {
+  cmake -B build -S "$pkgname" \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_BUILD_TYPE=None
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "$pkgname/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

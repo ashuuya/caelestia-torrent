@@ -13,13 +13,20 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 
 Коротко: **qBittorrent внутри, Caelestia снаружи.**
 
+> **Только для Caelestia shell на Hyprland.** Приложение использует QML-модули
+> Caelestia (`Caelestia.Config`, `Caelestia.Components`, `Caelestia.Blobs`),
+> палитру из `~/.local/state/caelestia/scheme.json` и оконные соглашения
+> Hyprland. В GNOME, KDE и других оболочках оно не поддерживается; без пакета
+> `caelestia-shell` не запустится. Поддержка других оболочек не планируется:
+> для неё пришлось бы заменить эти модули и палитру своим слоем темы.
+
 ## Чем это не является
 
 - не форк и не модификация qBittorrent — движок ставится из репозиториев Arch как есть;
 - не собственный торрент-движок и не обвязка над libtorrent;
 - не часть Caelestia shell и не его плагин — отдельное приложение на общей палитре;
 - не веб-приложение: ни Electron, ни WebView, ни встроенного WebUI;
-- не работает вне Caelestia + Hyprland: другие системы не поддерживаются;
+- не поддерживает другие оболочки: рассчитано только на Caelestia + Hyprland;
 - не полная замена официальному qBittorrent по функциям — набор MVP уже.
 
 Версия 0.12.0 — MVP: список торрентов, добавление magnet/URL/.torrent,
@@ -29,17 +36,29 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 
 ## Зависимости
 
-Все пакеты есть в репозиториях Arch Linux:
+Целевая система — Arch Linux с Caelestia shell.
 
-- `quickshell` (команда `qs`)
-- `qbittorrent-nox`
-- `caelestia-shell`
-- `qt6-base`
-- `libnotify`
+- `caelestia-shell` — из AUR; подтягивает `quickshell-git` (команда `qs`),
+  `qt6-m3shapes-git` и шрифты Caelestia;
+- `qbittorrent-nox` — из official;
+- `qt6-base` — из official;
+- `libnotify` — из official;
+- `base-devel`, `cmake`, `git` — для сборки из исходников.
 
-Python в рантайме не используется. Для `qs ipc` нужен `quickshell`.
+Python в рантайме не используется.
 
-## Сборка и установка
+## Установка
+
+### AUR
+
+```sh
+yay -S caelestia-torrent
+```
+
+Или `paru -S caelestia-torrent`. Пакет ставит приложение в `/usr`, зависимости
+подтягиваются автоматически.
+
+### Из исходников
 
 ```sh
 git clone --recurse-submodules https://github.com/ashuuya/caelestia-torrent.git
