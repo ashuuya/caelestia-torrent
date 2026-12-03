@@ -7,6 +7,7 @@ import Quickshell
 import Caelestia.Config
 import "extern/caelestia-palette" as CaelestiaPalette
 import "js/Format.js" as Format
+import "i18n"
 
 Rectangle {
     id: root
@@ -148,7 +149,7 @@ Rectangle {
                 Text {
                     height: metaRow.height
                     verticalAlignment: Text.AlignVCenter
-                    text: `${Format.stateLabel(root.state)} · ${Format.bytes(root.size)}`
+                    text: `${I18n.t(Format.stateKey(root.state))} · ${Format.bytes(root.size)}`
                     color: root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                 }
@@ -219,7 +220,7 @@ Rectangle {
                     height: metaRow.height
                     verticalAlignment: Text.AlignVCenter
                     visible: !root.complete
-                    text: ` · ${Format.eta(root.eta)}`
+                    text: ` · ${Format.eta(root.eta, I18n.t)}`
                     color: root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                 }

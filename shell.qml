@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "extern/caelestia-palette" as CaelestiaPalette
+import "i18n"
 
 ShellRoot {
     id: root
@@ -21,6 +22,14 @@ ShellRoot {
     Engine {
         id: engineBackend
         settings: appSettings
+    }
+
+    Connections {
+        target: appSettings
+
+        function onChanged(): void {
+            I18n.setLanguage(appSettings.language);
+        }
     }
 
     // The window is built only after the palette is readable, so no binding

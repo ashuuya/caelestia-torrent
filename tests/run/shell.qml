@@ -7,6 +7,10 @@ import QtQuick
 import Quickshell
 import "lib/Ini.js" as Ini
 import "lib/Maindata.js" as Maindata
+import "lib/I18n.js" as I18nCore
+import "lib/Format.js" as Format
+import "lib/i18n/ru.js" as Ru
+import "lib/i18n/en.js" as En
 
 ShellRoot {
     id: root
@@ -84,6 +88,24 @@ ShellRoot {
         root.checkEqual(Maindata.rows(map).length, 1, "rows after removal");
     }
 
+    function testI18n(): void {
+        const tables = { ru: Ru.strings, en: En.strings };
+
+        root.checkEqual(I18nCore.normalize(tables, "en"), "en", "i18n keeps English");
+        root.checkEqual(I18nCore.normalize(tables, "de"), "ru", "i18n falls back to Russian");
+        root.checkEqual(I18nCore.normalize(tables, ""), "ru", "i18n empty code falls back");
+        root.checkEqual(I18nCore.t(tables, "en", "common.save"), "Save", "i18n English value");
+        root.checkEqual(I18nCore.t(tables, "ru", "common.save"), "Сохранить", "i18n Russian value");
+        root.checkEqual(I18nCore.t(tables, "en", "main.selectedCount", 3), "Selected torrents: 3", "i18n placeholder 0");
+        root.checkEqual(I18nCore.t(tables, "en", "detail.connected", 0, 0), "connected 0 / 0", "i18n placeholder 1");
+        root.checkEqual(I18nCore.t(tables, "en", "detail.files", 5), "Files · 5", "i18n middle dot value");
+        root.checkEqual(I18nCore.t({ ru: { "only.ru": "Русский" }, en: {} }, "en", "only.ru"), "Русский", "i18n key falls back to Russian");
+        root.checkEqual(I18nCore.t(tables, "en", "missing.key"), "missing.key", "i18n missing key returns key");
+        root.checkEqual(JSON.stringify(Object.keys(Ru.strings).sort()), JSON.stringify(Object.keys(En.strings).sort()), "i18n key parity");
+        root.checkEqual(Format.stateKey("stalledDL"), "state.stalled", "format state key");
+        root.checkEqual(Format.eta(90000, (key, a, b) => I18nCore.t(tables, "en", key, a, b)), "1 d 1 h", "format ETA in English");
+    }
+
     function finish(): void {
         if (root.finished)
             return;
@@ -98,6 +120,7 @@ ShellRoot {
         onTriggered: {
             root.testIni();
             root.testMaindata();
+            root.testI18n();
             root.finish();
         }
     }

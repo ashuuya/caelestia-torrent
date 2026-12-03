@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Io
 import "js/Ini.js" as Ini
 import "js/Maindata.js" as Maindata
+import "i18n"
 
 QtObject {
     id: root
@@ -23,7 +24,9 @@ QtObject {
 
     // stopped | starting | running | no_response | key_rejected | port_conflict | internal_error
     property string status: "stopped"
-    property string error: ""
+    property string errorKey: ""
+    property var errorArgs: []
+    readonly property string error: root.errorKey === "" ? "" : I18n.t(root.errorKey, root.errorArgs[0], root.errorArgs[1])
     property var transfer: ({ dl_info_speed: 0, up_info_speed: 0, dl_rate_limit: 0, up_rate_limit: 0 })
     property int revision: 0
     readonly property int running: root.status === "running" || root.status === "no_response"
@@ -147,7 +150,7 @@ QtObject {
             }
         }
         if (chosen === 0) {
-            root.fail("port_conflict", "Не удалось найти свободный порт для движка.");
+            root.fail("port_conflict", "engine.portConflict");
             return;
         }
         root.port = chosen;
@@ -192,7 +195,7 @@ QtObject {
             return;
         root._launched = true;
         root.status = "starting";
-        root.error = "";
+        root.setError("");
         root._adopted = false;
         // An earlier run can leave the engine alive (crash, kill -9). A second
         // copy would exit at once on the profile lock, so join the live one.
@@ -211,7 +214,7 @@ QtObject {
             return;
         root._adopted = true;
         root.status = "running";
-        root.error = "";
+        root.setError("");
         root._failures = 0;
         root.applyPreferences();
         syncTimer.restart();
@@ -247,7 +250,7 @@ QtObject {
         if (root._quitting || root._versionInFlight)
             return;
         if (Date.now() > root.versionDeadline) {
-            root.fail("internal_error", `Движок не ответил на 127.0.0.1:${root.port} за 20 секунд.`);
+            root.fail("internal_error", "engine.noAnswer", root.port);
             versionPoll.stop();
             return;
         }
@@ -259,7 +262,7 @@ QtObject {
             if (status === 200) {
                 versionPoll.stop();
                 root.status = "running";
-                root.error = "";
+                root.setError("");
                 root._failures = 0;
                 root.applyPreferences();
                 syncTimer.restart();
@@ -268,7 +271,7 @@ QtObject {
             }
             if (status === 403) {
                 versionPoll.stop();
-                root.fail("key_rejected", "Движок отклонил API-ключ. Перегенерируйте профиль движка.");
+                root.fail("key_rejected", "engine.keyRejected");
             }
         });
     }
@@ -289,15 +292,20 @@ QtObject {
             if (status === 200)
                 root.adopt();
             else
-                root.error = `Движок завершился (код ${code}).`;
+                root.setError("engine.exited", code);
         });
     }
 
-    function fail(kind, message) {
+    function setError(key, a, b) {
+        root.errorKey = key;
+        root.errorArgs = key === "" ? [] : [a, b];
+    }
+
+    function fail(kind, key, a, b) {
         if (root._quitting)
             return;
         root.status = kind;
-        root.error = message;
+        root.setError(key, a, b);
         syncTimer.stop();
         transferTimer.stop();
     }
@@ -307,13 +315,13 @@ QtObject {
             return;
         root._quitting = true;
         // Polling a stopping engine would flip it to no_response and flash
-        // "Движок не отвечает." while the app is already on its way out.
+        // "engine.noResponse" while the app is already on its way out.
         syncTimer.stop();
         transferTimer.stop();
         versionPoll.stop();
         pendingTimer.stop();
         root.status = "stopped";
-        root.error = "";
+        root.setError("");
         helperProcess.running = false;
         if (root.engineProcess.running) {
             root.engineProcess.signal(15);
@@ -395,14 +403,14 @@ QtObject {
                 root._failures++;
                 if (root._failures >= 3 && root.status === "running") {
                     root.status = "no_response";
-                    root.error = "Движок не отвечает.";
+                    root.setError("engine.noResponse");
                 }
                 return;
             }
             root._failures = 0;
             if (root.status === "no_response") {
                 root.status = "running";
-                root.error = "";
+                root.setError("");
             }
             try {
                 root.applySync(JSON.parse(body));

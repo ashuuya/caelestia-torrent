@@ -12,6 +12,7 @@ import Caelestia.Config
 import "extern/caelestia-palette" as CaelestiaPalette
 import "js/Format.js" as Format
 import "js/Maindata.js" as Maindata
+import "i18n"
 
 FloatingWindow {
     id: win
@@ -27,17 +28,17 @@ FloatingWindow {
     readonly property var filterOptions: [
         {
             value: "all",
-            text: "Все",
+            text: I18n.t("filter.all"),
             icon: "list"
         },
         {
             value: "downloading",
-            text: "Качаются",
+            text: I18n.t("filter.downloading"),
             icon: "downloading"
         },
         {
             value: "completed",
-            text: "Завершены",
+            text: I18n.t("filter.completed"),
             icon: "check_circle"
         }
     ]
@@ -72,7 +73,7 @@ FloatingWindow {
     function hideWindow() {
         win.visible = false;
         if (!win.settings.hideNoticeShown) {
-            win.notify("Caelestia Torrent", "Приложение продолжает работать в трее.");
+            win.notify("Caelestia Torrent", I18n.t("main.trayNotice"));
             win.settings.markHideNoticeShown();
         }
         win.hideRequested();
@@ -199,7 +200,7 @@ FloatingWindow {
     onClosed: win.hideWindow()
     onResourcesLost: {
         win.visible = true;
-        win.fatalMessage = "Потеряны графические ресурсы. Приложение будет закрыто.";
+        win.fatalMessage = I18n.t("main.fatalGraphics");
         fatalTimer.start();
     }
 
@@ -212,7 +213,7 @@ FloatingWindow {
         }
 
         function onTorrentCompleted(torrent): void {
-            win.notify("Загрузка завершена", torrent.name);
+            win.notify(I18n.t("main.downloadComplete"), torrent.name);
         }
 
         function onRunningChanged(): void {
@@ -386,7 +387,7 @@ FloatingWindow {
                             onClicked: {
                                 if (win.multiSelection.length > 0) {
                                     deleteDialog.targetHashes = win.multiSelection.slice();
-                                    deleteDialog.targetName = "Выбрано торрентов: " + win.multiSelection.length;
+                                    deleteDialog.targetName = I18n.t("main.selectedCount", win.multiSelection.length);
                                     deleteDialog.open = true;
                                 } else {
                                     win.pickTorrent();
@@ -416,7 +417,7 @@ FloatingWindow {
                     id: searchField
                     width: maxWidth
                     maxWidth: parent.width - actionBar.width - Tokens.spacing.small
-                    placeholder: "Поиск"
+                    placeholder: I18n.t("main.search")
                     onTextChanged: queryTimer.restart()
                 }
             }
@@ -517,7 +518,7 @@ FloatingWindow {
 
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: win.engine.running ? "Загрузка торрентов…" : "Запуск движка…"
+                                    text: win.engine.running ? I18n.t("main.loadingTorrents") : I18n.t("main.startingEngine")
                                     color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
                                     font: Tokens.font.body.medium
                                 }
@@ -526,7 +527,7 @@ FloatingWindow {
                             Text {
                                 anchors.centerIn: parent
                                 visible: list.count === 0 && win.engine.loaded
-                                text: "Пока пусто. Добавьте magnet-ссылку или .torrent."
+                                text: I18n.t("main.empty")
                                 color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
                                 font: Tokens.font.body.medium
                             }
@@ -587,7 +588,7 @@ FloatingWindow {
             width: parent.width * 0.7
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
-            text: win.palette.error !== "" ? `Палитра недоступна: ${win.palette.error}` : "Ожидание палитры Caelestia…"
+            text: win.palette.error !== "" ? I18n.t("main.paletteUnavailable", win.palette.error) : I18n.t("main.paletteWaiting")
             color: "white"
             font: Tokens.font.body.large
         }
@@ -602,9 +603,9 @@ FloatingWindow {
     FileDialog {
         id: torrentDialog
 
-        title: "Добавить торренты"
+        title: I18n.t("main.addTorrents")
         fileMode: FileDialog.OpenFiles
-        nameFilters: ["Торренты (*.torrent)"]
+        nameFilters: [I18n.t("main.torrentFilter")]
         currentFolder: "file://" + win.settings.savePath
 
         onAccepted: {
@@ -643,7 +644,7 @@ FloatingWindow {
         property string targetName: ""
 
         anchors.fill: parent
-        title: deleteDialog.targetHashes.length > 1 ? "Удалить торренты" : "Удалить торрент"
+        title: deleteDialog.targetHashes.length > 1 ? I18n.t("main.deleteTorrents") : I18n.t("main.deleteTorrent")
 
         Column {
             width: parent.width
@@ -661,7 +662,7 @@ FloatingWindow {
 
             Text {
                 width: parent.width
-                text: "Файлы можно удалить вместе с торрентом или оставить на диске."
+                text: I18n.t("main.deleteBody")
                 color: win.palette.colours.onSurfaceVariant
                 font: Tokens.font.body.small
                 wrapMode: Text.Wrap
@@ -671,7 +672,7 @@ FloatingWindow {
                 spacing: Tokens.spacing.small
 
                 CsButton {
-                    text: "Удалить с файлами"
+                    text: I18n.t("main.deleteWithFiles")
                     danger: true
                     onClicked: {
                         for (const h of deleteDialog.targetHashes)
@@ -683,7 +684,7 @@ FloatingWindow {
                 }
 
                 CsButton {
-                    text: "Оставить файлы"
+                    text: I18n.t("main.keepFiles")
                     onClicked: {
                         for (const h of deleteDialog.targetHashes)
                             win.engine.remove(h, false);
@@ -701,7 +702,7 @@ FloatingWindow {
 
         anchors.fill: parent
         open: win.fatalMessage !== ""
-        title: "Ошибка"
+        title: I18n.t("common.error")
 
         Text {
             width: parent.width

@@ -8,6 +8,7 @@ import Quickshell
 import Caelestia.Config
 import "extern/caelestia-palette" as CaelestiaPalette
 import "js/Format.js" as Format
+import "i18n"
 
 Rectangle {
     id: root
@@ -77,7 +78,7 @@ Rectangle {
 
         Text {
             width: parent.width
-            text: "Выберите торрент"
+            text: I18n.t("detail.select")
             color: root.palette.colours.onSurface
             font: Tokens.font.title.small
             horizontalAlignment: Text.AlignHCenter
@@ -85,7 +86,7 @@ Rectangle {
 
         Text {
             width: parent.width
-            text: "Свойства, файлы и скорости появятся здесь."
+            text: I18n.t("detail.empty")
             color: root.palette.colours.onSurfaceVariant
             font: Tokens.font.body.small
             horizontalAlignment: Text.AlignHCenter
@@ -183,26 +184,26 @@ Rectangle {
                 Repeater {
                     model: [
                         {
-                            title: "Обзор",
+                            titleKey: "detail.overview",
                             rows: [
-                                ["Прогресс", root.torrent ? Format.percent(root.torrent.progress) : "—"],
-                                ["Размер", root.torrent ? Format.bytes(root.torrent.size) : "—"],
-                                ["Скачано", root.props.total_downloaded !== undefined ? Format.bytes(root.props.total_downloaded) : "—"],
-                                ["Отдано", root.props.total_uploaded !== undefined ? Format.bytes(root.props.total_uploaded) : "—"]
+                                ["detail.progress", root.torrent ? Format.percent(root.torrent.progress) : "—"],
+                                ["detail.size", root.torrent ? Format.bytes(root.torrent.size) : "—"],
+                                ["detail.downloaded", root.props.total_downloaded !== undefined ? Format.bytes(root.props.total_downloaded) : "—"],
+                                ["detail.uploaded", root.props.total_uploaded !== undefined ? Format.bytes(root.props.total_uploaded) : "—"]
                             ]
                         },
                         {
-                            title: "Передача",
+                            titleKey: "detail.transfer",
                             rows: [
-                                ["Скорость", root.torrent ? `↓ ${Format.speed(root.torrent.dlspeed)} · ↑ ${Format.speed(root.torrent.upspeed)}` : "—"],
-                                ["Осталось", root.torrent ? Format.eta(root.torrent.eta) : "—"],
-                                ["Сиды / пиры", root.torrent ? `${root.props.seeds ?? "-"} / ${root.props.peers ?? "-"} · подключено ${root.torrent.num_seeds} / ${root.torrent.num_leechs}` : "—"]
+                                ["detail.speed", root.torrent ? `↓ ${Format.speed(root.torrent.dlspeed)} · ↑ ${Format.speed(root.torrent.upspeed)}` : "—"],
+                                ["detail.remaining", root.torrent ? Format.eta(root.torrent.eta, I18n.t) : "—"],
+                                ["detail.seedsPeers", root.torrent ? `${root.props.seeds ?? "-"} / ${root.props.peers ?? "-"} · ${I18n.t("detail.connected", root.torrent.num_seeds, root.torrent.num_leechs)}` : "—"]
                             ]
                         },
                         {
-                            title: "Хранение",
+                            titleKey: "detail.storage",
                             rows: [
-                                ["Каталог", root.torrent ? root.torrent.save_path : "—"]
+                                ["detail.directory", root.torrent ? root.torrent.save_path : "—"]
                             ]
                         }
                     ]
@@ -215,7 +216,7 @@ Rectangle {
 
                         Text {
                             leftPadding: Tokens.padding.small
-                            text: modelData.title
+                            text: I18n.t(modelData.titleKey)
                             color: root.palette.colours.onSurfaceVariant
                             font: Tokens.font.label.medium
                         }
@@ -243,7 +244,7 @@ Rectangle {
                                         required property var modelData
                                         required property int index
 
-                                        readonly property bool actionable: infoRow.modelData[0] === "Каталог" && root.torrent !== null
+                                        readonly property bool actionable: infoRow.modelData[0] === "detail.directory" && root.torrent !== null
                                         readonly property bool first: infoRow.index === 0
                                         readonly property bool last: infoRow.index === sectionRowsRepeater.count - 1
                                         readonly property real outerCorner: Tokens.rounding.large
@@ -273,7 +274,7 @@ Rectangle {
 
                                             Text {
                                                 width: parent.width * 0.4
-                                                text: infoRow.modelData[0]
+                                                text: I18n.t(infoRow.modelData[0])
                                                 color: root.palette.colours.onSurfaceVariant
                                                 font: Tokens.font.label.small
                                                 elide: Text.ElideRight
@@ -321,7 +322,7 @@ Rectangle {
 
                     Text {
                         leftPadding: Tokens.padding.small
-                        text: `Файлы · ${root.files.length}`
+                        text: I18n.t("detail.files", root.files.length)
                         color: root.palette.colours.onSurfaceVariant
                         font: Tokens.font.label.medium
                     }

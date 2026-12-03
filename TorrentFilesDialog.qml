@@ -5,6 +5,7 @@
 
 import QtQuick
 import Caelestia.Config
+import "i18n"
 
 CsDialog {
     id: root
@@ -17,12 +18,12 @@ CsDialog {
     property var checked: ({})
     property var rows: []
 
-    title: "Файлы торрента"
+    title: I18n.t("files.title")
 
     function load(h, name, list) {
         root.hash = h;
         root.files = list;
-        root.title = name !== "" ? name : "Файлы торрента";
+        root.title = name !== "" ? name : I18n.t("files.title");
         const state = {};
         for (let i = 0; i < list.length; i++)
             state[i] = true;
@@ -165,13 +166,13 @@ CsDialog {
             layoutDirection: Qt.RightToLeft
 
             CsButton {
-                text: "Скачать выбранные"
+                text: I18n.t("files.downloadSelected")
                 primary: true
                 onClicked: root.finish()
             }
 
             CsButton {
-                text: "Отмена"
+                text: I18n.t("common.cancel")
                 onClicked: root.cancel()
             }
         }

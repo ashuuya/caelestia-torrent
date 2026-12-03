@@ -91,6 +91,7 @@ Row {
 
                 CsIcon {
                     Layout.alignment: Qt.AlignVCenter
+                    visible: segment.modelData.icon !== undefined && segment.modelData.icon !== ""
                     text: segment.modelData.icon
                     color: segment.content
 

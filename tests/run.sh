@@ -17,8 +17,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p tests/run/lib
+mkdir -p tests/run/lib/i18n
 cp js/*.js tests/run/lib/
+cp i18n/*.js tests/run/lib/i18n/
 
 qs -p tests/run --no-color >"$out" 2>&1 &
 pid=$!

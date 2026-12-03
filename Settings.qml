@@ -19,6 +19,7 @@ QtObject {
     property int uploadLimit: 0
     property int port: 0
     property bool hideNoticeShown: false
+    property string language: "ru"
     property bool loaded: false
 
     property bool _attached: false
@@ -34,6 +35,7 @@ QtObject {
             root.uploadLimit = Math.max(0, Number(data.uploadLimit) || 0);
             root.port = Math.max(0, Number(data.port) || 0);
             root.hideNoticeShown = data.hideNoticeShown === true;
+            root.language = data.language === "en" ? "en" : "ru";
         } catch (e) {
             console.log(`caelestia-torrent: settings unreadable: ${e.message}`);
         }
@@ -47,7 +49,8 @@ QtObject {
             downloadLimit: root.downloadLimit,
             uploadLimit: root.uploadLimit,
             port: root.port,
-            hideNoticeShown: root.hideNoticeShown
+            hideNoticeShown: root.hideNoticeShown,
+            language: root.language
         }, null, 2) + "\n");
     }
 
@@ -70,6 +73,12 @@ QtObject {
     function markHideNoticeShown() {
         root.hideNoticeShown = true;
         root.save();
+    }
+
+    function setLanguage(code) {
+        root.language = code === "en" ? "en" : "ru";
+        root.save();
+        root.changed();
     }
 
     property Process mkdir: Process {

@@ -9,6 +9,7 @@ import QtQuick.Effects
 import Caelestia.Config
 import "extern/caelestia-palette" as CaelestiaPalette
 import "js/Format.js" as Format
+import "i18n"
 
 CsDialog {
     id: root
@@ -16,7 +17,7 @@ CsDialog {
     required property var settings
     required property var engine
 
-    title: "Настройки"
+    title: I18n.t("settings.title")
     // The connected rows sit on the page surface, like the detail sections.
     cardColor: root.palette.ready ? root.palette.layer(root.palette.colours.surface, 0) : "transparent"
 
@@ -43,7 +44,7 @@ CsDialog {
     }
 
     function limitLabel(kib) {
-        return kib <= 0 ? "Без лимита" : Format.speed(Math.round(kib * 1024));
+        return kib <= 0 ? I18n.t("common.noLimit") : Format.speed(Math.round(kib * 1024));
     }
 
     // The value bubble shows bare numbers, the unit lives under the slider.
@@ -70,7 +71,7 @@ CsDialog {
     FolderDialog {
         id: folderPicker
 
-        title: "Каталог загрузок"
+        title: I18n.t("settings.downloadDir")
         currentFolder: "file://" + (root.dirText || root.settings.savePath)
         onAccepted: root.dirText = decodeURIComponent(selectedFolder.toString().replace("file://", ""))
     }
@@ -137,7 +138,7 @@ CsDialog {
 
                     Text {
                         leftPadding: Tokens.padding.small
-                        text: "Загрузки"
+                        text: I18n.t("common.downloads")
                         color: root.palette.colours.onSurfaceVariant
                         font: Tokens.font.label.medium
                     }
@@ -169,14 +170,14 @@ CsDialog {
                                         id: dirField
                                         width: parent.width - browseButton.width - Tokens.spacing.small
                                         text: root.dirText
-                                        placeholder: "Каталог загрузок"
+                                        placeholder: I18n.t("settings.downloadDir")
                                         readOnly: true
                                     }
 
                                     CsButton {
                                         id: browseButton
                                         height: dirField.height
-                                        text: "Обзор"
+                                        text: I18n.t("common.browse")
                                         onClicked: root.chooseFolder()
                                     }
                                 }
@@ -207,7 +208,7 @@ CsDialog {
 
                                         Text {
                                             width: parent.width - downloadValueText.implicitWidth - Tokens.spacing.small
-                                            text: "Лимит скачивания"
+                                            text: I18n.t("settings.downloadLimit")
                                             color: root.palette.colours.onSurfaceVariant
                                             font: Tokens.font.label.medium
                                             elide: Text.ElideRight
@@ -257,7 +258,7 @@ CsDialog {
 
                                         Text {
                                             width: parent.width - uploadValueText.implicitWidth - Tokens.spacing.small
-                                            text: "Лимит раздачи"
+                                            text: I18n.t("settings.uploadLimit")
                                             color: root.palette.colours.onSurfaceVariant
                                             font: Tokens.font.label.medium
                                             elide: Text.ElideRight
@@ -291,7 +292,59 @@ CsDialog {
 
                     Text {
                         leftPadding: Tokens.padding.small
-                        text: "О приложении"
+                        text: I18n.t("common.interface")
+                        color: root.palette.colours.onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: languageButtons.height + Tokens.padding.medium * 2
+                        radius: Tokens.rounding.large
+                        color: root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
+
+                        Row {
+                            id: languageRow
+
+                            x: Tokens.padding.medium
+                            y: Tokens.padding.medium
+                            width: parent.width - Tokens.padding.medium * 2
+                            spacing: Tokens.spacing.small
+
+                            Text {
+                                width: parent.width - languageButtons.width - Tokens.spacing.small
+                                height: languageButtons.height
+                                verticalAlignment: Text.AlignVCenter
+                                text: I18n.t("common.language")
+                                color: root.palette.colours.onSurfaceVariant
+                                font: Tokens.font.label.medium
+                                elide: Text.ElideRight
+                            }
+
+                            CsSegmentedButtons {
+                                id: languageButtons
+
+                                options: [
+                                    { value: "ru", text: I18n.t("settings.languageRu") },
+                                    { value: "en", text: I18n.t("settings.languageEn") }
+                                ]
+                                value: I18n.language
+                                onSelected: value => {
+                                    I18n.setLanguage(value);
+                                    root.settings.setLanguage(value);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Column {
+                    width: parent.width
+                    spacing: Tokens.spacing.small
+
+                    Text {
+                        leftPadding: Tokens.padding.small
+                        text: I18n.t("common.about")
                         color: root.palette.colours.onSurfaceVariant
                         font: Tokens.font.label.medium
                     }
@@ -312,7 +365,7 @@ CsDialog {
 
                             Text {
                                 width: parent.width - appVersionText.implicitWidth - Tokens.spacing.small
-                                text: "Версия"
+                                text: I18n.t("common.version")
                                 color: root.palette.colours.onSurfaceVariant
                                 font: Tokens.font.label.small
                                 elide: Text.ElideRight
@@ -336,13 +389,13 @@ CsDialog {
             layoutDirection: Qt.RightToLeft
 
             CsButton {
-                text: "Сохранить"
+                text: I18n.t("common.save")
                 primary: true
                 onClicked: root.apply()
             }
 
             CsButton {
-                text: "Отмена"
+                text: I18n.t("common.cancel")
                 onClicked: root.open = false
             }
         }

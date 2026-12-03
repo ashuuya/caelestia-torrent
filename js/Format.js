@@ -20,7 +20,7 @@ function speed(n) {
     return `${bytes(n)}/s`;
 }
 
-function eta(seconds) {
+function eta(seconds, t) {
     let s = Number(seconds) || 0;
     if (s >= 8640000 || s <= 0)
         return "∞";
@@ -30,51 +30,50 @@ function eta(seconds) {
     s -= hours * 3600;
     const minutes = Math.floor(s / 60);
     if (days > 0)
-        return `${days} д ${hours} ч`;
+        return t("eta.days", days, hours);
     if (hours > 0)
-        return `${hours} ч ${minutes} м`;
-    return `${minutes} м`;
+        return t("eta.hours", hours, minutes);
+    return t("eta.minutes", minutes);
 }
 
 function percent(progress) {
     return `${((Number(progress) || 0) * 100).toFixed(1)}%`;
 }
 
-function stateLabel(state) {
+function stateKey(state) {
     switch (state) {
     case "downloading":
     case "forcedDL":
     case "metaDL":
     case "forcedMetaDL":
-        return "Скачивается";
+        return "state.downloading";
     case "stalledDL":
-        return "Ожидает пиров";
+        return "state.stalled";
     case "uploading":
     case "forcedUP":
-        return "Раздаётся";
     case "stalledUP":
-        return "Раздаётся";
+        return "state.uploading";
     case "pausedDL":
     case "stoppedDL":
-        return "Пауза";
+        return "state.paused";
     case "pausedUP":
     case "stoppedUP":
-        return "Завершён";
+        return "state.completed";
     case "queuedDL":
     case "queuedUP":
-        return "В очереди";
+        return "state.queued";
     case "checkingDL":
     case "checkingUP":
     case "checkingResumeData":
-        return "Проверка";
+        return "state.checking";
     case "allocating":
-        return "Выделение места";
+        return "state.allocating";
     case "moving":
-        return "Перемещение";
+        return "state.moving";
     case "error":
     case "missingFiles":
-        return "Ошибка";
+        return "state.error";
     default:
-        return "Неизвестно";
+        return "state.unknown";
     }
 }
