@@ -14,6 +14,9 @@ Item {
     default property alias content: body.data
     property string title: ""
     property bool open: false
+    // Dialogs that carry a connected list sit on the page surface; alerts keep
+    // the raised surface.
+    property color cardColor: root.palette.ready ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 0) : "transparent"
     signal closed()
 
     visible: open
@@ -42,7 +45,7 @@ Item {
         width: Math.min(Tokens.font.body.medium.pointSize * 40, parent.width - Tokens.padding.extraLarge * 4)
         height: column.implicitHeight + Tokens.padding.extraLarge * 2
         radius: Tokens.rounding.extraLarge
-        color: root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
+        color: root.cardColor
 
         MouseArea {
             anchors.fill: parent

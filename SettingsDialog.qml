@@ -5,6 +5,7 @@
 
 import QtQuick
 import QtQuick.Dialogs
+import QtQuick.Effects
 import Caelestia.Config
 import "extern/caelestia-palette" as CaelestiaPalette
 import "js/Format.js" as Format
@@ -16,6 +17,8 @@ CsDialog {
     required property var engine
 
     title: "Настройки"
+    // The connected rows sit on the page surface, like the detail sections.
+    cardColor: root.palette.ready ? root.palette.layer(root.palette.colours.surface, 0) : "transparent"
 
     // Positioners skip invisible children, so this adds no layout gap.
     Version {
@@ -74,98 +77,257 @@ CsDialog {
 
     Column {
         width: parent.width
-        spacing: Tokens.spacing.extraLarge
+        spacing: Tokens.spacing.large
 
-        Row {
+        Flickable {
+            id: scroll
+
             width: parent.width
-            spacing: Tokens.spacing.small
+            // Keep the save row on screen; the list scrolls instead of
+            // pushing the dialog past a short window.
+            height: Math.min(content.implicitHeight, Math.max(0, root.height - Tokens.padding.extraLarge * 7))
+            contentHeight: content.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.VerticalFlick
 
-            CsTextField {
-                id: dirField
-                width: parent.width - browseButton.width - Tokens.spacing.small
-                text: root.dirText
-                placeholder: "Каталог загрузок"
-                readOnly: true
-            }
+            // Same edge fade as the detail panel: the list ends softly instead
+            // of cutting a row when the window is short.
+            readonly property bool canScroll: contentHeight > height + 1
+            readonly property real fadeRatio: Math.min(0.5, Tokens.padding.extraExtraLarge / Math.max(1, height))
+            readonly property real topFade: canScroll && contentY > 1 ? fadeRatio : 0
+            readonly property real bottomFade: canScroll && contentY < contentHeight - height - 1 ? fadeRatio : 0
+            readonly property real topEdge: Math.max(0.0001, topFade)
+            readonly property real bottomEdge: 1 - Math.max(0.0001, bottomFade)
 
-            CsButton {
-                id: browseButton
-                height: dirField.height
-                text: "Обзор"
-                onClicked: root.chooseFolder()
-            }
-        }
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                maskEnabled: scroll.canScroll
+                maskSpreadAtMin: 1
+                maskThresholdMin: 0.5
+                maskSource: settingsMask
 
-        Column {
-            width: parent.width
-            spacing: Tokens.spacing.small
+                Rectangle {
+                    id: settingsMask
 
-            Text {
-                text: "Лимит скачивания"
-                color: root.palette.colours.onSurfaceVariant
-                font: Tokens.font.label.medium
-            }
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: true
 
-            Item {
-                width: parent.width
-                height: sliderdownload.height
+                    gradient: Gradient {
+                        orientation: Gradient.Vertical
 
-                CsSlider {
-                    id: sliderdownload
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    stops: root.limitStops
-                    value: root.downloadValue
-                    valueText: root.limitNumber(root.downloadValue)
-                    onMoved: (value) => root.downloadValue = value
+                        GradientStop { position: 0; color: Qt.rgba(0, 0, 0, scroll.topFade > 0 ? 0 : 1) }
+                        GradientStop { position: scroll.topEdge; color: Qt.rgba(0, 0, 0, 1) }
+                        GradientStop { position: scroll.bottomEdge; color: Qt.rgba(0, 0, 0, 1) }
+                        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, scroll.bottomFade > 0 ? 0 : 1) }
+                    }
                 }
             }
 
-            Text {
-                text: root.limitLabel(root.downloadValue)
-                color: root.palette.colours.onSurface
-                font: Tokens.font.label.medium
-            }
-        }
+            Column {
+                id: content
 
-        Column {
-            width: parent.width
-            spacing: Tokens.spacing.small
+                width: scroll.width
+                spacing: Tokens.spacing.large
 
-            Text {
-                text: "Лимит раздачи"
-                color: root.palette.colours.onSurfaceVariant
-                font: Tokens.font.label.medium
-            }
+                Column {
+                    width: parent.width
+                    spacing: Tokens.spacing.small
 
-            Item {
-                width: parent.width
-                height: sliderUpload.height
+                    Text {
+                        leftPadding: Tokens.padding.small
+                        text: "Загрузки"
+                        color: root.palette.colours.onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
 
-                CsSlider {
-                    id: sliderUpload
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    stops: root.limitStops
-                    value: root.uploadValue
-                    valueText: root.limitNumber(root.uploadValue)
-                    onMoved: (value) => root.uploadValue = value
+                    Rectangle {
+                        width: parent.width
+                        height: downloadRows.implicitHeight
+                        radius: Tokens.rounding.large
+                        color: root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
+
+                        Column {
+                            id: downloadRows
+
+                            width: parent.width
+
+                            Item {
+                                width: parent.width
+                                height: dirRow.height + Tokens.padding.medium * 2
+
+                                Row {
+                                    id: dirRow
+
+                                    x: Tokens.padding.medium
+                                    y: Tokens.padding.medium
+                                    width: parent.width - Tokens.padding.medium * 2
+                                    spacing: Tokens.spacing.small
+
+                                    CsTextField {
+                                        id: dirField
+                                        width: parent.width - browseButton.width - Tokens.spacing.small
+                                        text: root.dirText
+                                        placeholder: "Каталог загрузок"
+                                        readOnly: true
+                                    }
+
+                                    CsButton {
+                                        id: browseButton
+                                        height: dirField.height
+                                        text: "Обзор"
+                                        onClicked: root.chooseFolder()
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: parent.width - Tokens.padding.medium * 2
+                                height: 1
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                color: root.palette.layer(root.palette.colours.outlineVariant, 1)
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: downloadRow.implicitHeight + Tokens.padding.medium * 2
+
+                                Column {
+                                    id: downloadRow
+
+                                    x: Tokens.padding.medium
+                                    y: Tokens.padding.medium
+                                    width: parent.width - Tokens.padding.medium * 2
+                                    spacing: Tokens.spacing.small
+
+                                    Row {
+                                        width: parent.width
+                                        spacing: Tokens.spacing.small
+
+                                        Text {
+                                            width: parent.width - downloadValueText.implicitWidth - Tokens.spacing.small
+                                            text: "Лимит скачивания"
+                                            color: root.palette.colours.onSurfaceVariant
+                                            font: Tokens.font.label.medium
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            id: downloadValueText
+                                            text: root.limitLabel(root.downloadValue)
+                                            color: root.palette.colours.onSurface
+                                            font: Tokens.font.label.medium
+                                        }
+                                    }
+
+                                    CsSlider {
+                                        id: downloadSlider
+                                        width: parent.width
+                                        stops: root.limitStops
+                                        value: root.downloadValue
+                                        valueText: root.limitNumber(root.downloadValue)
+                                        onMoved: (value) => root.downloadValue = value
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                width: parent.width - Tokens.padding.medium * 2
+                                height: 1
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                color: root.palette.layer(root.palette.colours.outlineVariant, 1)
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: uploadRow.implicitHeight + Tokens.padding.medium * 2
+
+                                Column {
+                                    id: uploadRow
+
+                                    x: Tokens.padding.medium
+                                    y: Tokens.padding.medium
+                                    width: parent.width - Tokens.padding.medium * 2
+                                    spacing: Tokens.spacing.small
+
+                                    Row {
+                                        width: parent.width
+                                        spacing: Tokens.spacing.small
+
+                                        Text {
+                                            width: parent.width - uploadValueText.implicitWidth - Tokens.spacing.small
+                                            text: "Лимит раздачи"
+                                            color: root.palette.colours.onSurfaceVariant
+                                            font: Tokens.font.label.medium
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            id: uploadValueText
+                                            text: root.limitLabel(root.uploadValue)
+                                            color: root.palette.colours.onSurface
+                                            font: Tokens.font.label.medium
+                                        }
+                                    }
+
+                                    CsSlider {
+                                        id: uploadSlider
+                                        width: parent.width
+                                        stops: root.limitStops
+                                        value: root.uploadValue
+                                        valueText: root.limitNumber(root.uploadValue)
+                                        onMoved: (value) => root.uploadValue = value
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Column {
+                    width: parent.width
+                    spacing: Tokens.spacing.small
+
+                    Text {
+                        leftPadding: Tokens.padding.small
+                        text: "О приложении"
+                        color: root.palette.colours.onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: aboutRow.implicitHeight + Tokens.padding.medium * 2
+                        radius: Tokens.rounding.large
+                        color: root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
+
+                        Row {
+                            id: aboutRow
+
+                            x: Tokens.padding.medium
+                            y: Tokens.padding.medium
+                            width: parent.width - Tokens.padding.medium * 2
+                            spacing: Tokens.spacing.small
+
+                            Text {
+                                width: parent.width - appVersionText.implicitWidth - Tokens.spacing.small
+                                text: "Версия"
+                                color: root.palette.colours.onSurfaceVariant
+                                font: Tokens.font.label.small
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                id: appVersionText
+                                text: appVersion.version
+                                color: root.palette.colours.onSurface
+                                font: Tokens.font.body.small
+                            }
+                        }
+                    }
                 }
             }
-
-            Text {
-                text: root.limitLabel(root.uploadValue)
-                color: root.palette.colours.onSurface
-                font: Tokens.font.label.medium
-            }
-        }
-
-        Text {
-            text: `Caelestia Torrent ${appVersion.version}`
-            color: root.palette.colours.onSurfaceVariant
-            font: Tokens.font.label.small
         }
 
         Row {
