@@ -49,14 +49,26 @@ Python в рантайме не используется.
 
 ## Установка
 
+### Бинарный пакет
+
+В [GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.12.0)
+лежит `caelestia-torrent-0.12.0-1-x86_64.pkg.tar.zst` для Arch Linux x86_64.
+Пакет собран из тега `v0.12.0`, зависимости те же:
+
+```sh
+sudo pacman -U caelestia-torrent-0.12.0-1-x86_64.pkg.tar.zst
+```
+
 ### AUR
+
+Пакет `caelestia-torrent` подготовлен, но регистрация в AUR временно закрыта.
+После открытия:
 
 ```sh
 yay -S caelestia-torrent
 ```
 
-Или `paru -S caelestia-torrent`. Пакет ставит приложение в `/usr`, зависимости
-подтягиваются автоматически.
+А пока используйте бинарный пакет или сборку из исходников.
 
 ### Из исходников
 
