@@ -49,7 +49,7 @@ Rectangle {
     topRightRadius: root.first || root.selected || root.held ? root.cornerDeep : root.cornerTight
     bottomLeftRadius: root.last || root.selected || root.held ? root.cornerDeep : root.cornerTight
     bottomRightRadius: root.last || root.selected || root.held ? root.cornerDeep : root.cornerTight
-    color: root.selected ? root.palette.layer(root.palette.colours.secondaryContainer, 1) : hover.hovered || root.held ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 1) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
+    color: root.selected ? root.palette.layer(root.palette.colours.secondaryContainer, 0) : hover.hovered || root.held ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 0) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
 
     Behavior on topLeftRadius {
         NumberAnimation {

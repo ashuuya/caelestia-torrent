@@ -224,7 +224,7 @@ Rectangle {
                             width: parent.width
                             height: sectionRows.implicitHeight
                             radius: Tokens.rounding.large
-                            color: root.palette.layer(root.palette.colours.surfaceContainerLow, 1)
+                            color: root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
 
                             Column {
                                 id: sectionRows
@@ -255,7 +255,7 @@ Rectangle {
                                         topRightRadius: infoRow.first ? infoRow.outerCorner : infoRow.innerCorner
                                         bottomLeftRadius: infoRow.last ? infoRow.outerCorner : infoRow.innerCorner
                                         bottomRightRadius: infoRow.last ? infoRow.outerCorner : infoRow.innerCorner
-                                        color: infoRow.actionable && (infoMouse.pressed || infoMouse.containsMouse) ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 1) : "transparent"
+                                        color: infoRow.actionable && (infoMouse.pressed || infoMouse.containsMouse) ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 0) : "transparent"
 
                                         Behavior on color {
                                             ColorAnimation {
@@ -362,7 +362,7 @@ Rectangle {
                                 topRightRadius: fileRow.first || fileRow.held ? fileRow.outerCorner : fileRow.corner
                                 bottomLeftRadius: fileRow.last || fileRow.held ? fileRow.outerCorner : fileRow.corner
                                 bottomRightRadius: fileRow.last || fileRow.held ? fileRow.outerCorner : fileRow.corner
-                                color: fileRow.held ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 1) : skipped ? root.palette.layer(root.palette.colours.surfaceContainerLow, 0.5) : root.palette.layer(root.palette.colours.surfaceContainerLow, 1)
+                                color: fileRow.held ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 0) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
 
                                 Behavior on topLeftRadius {
                                     NumberAnimation {
