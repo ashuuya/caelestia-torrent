@@ -52,6 +52,8 @@ ShellRoot {
         target: "caelestia-torrent"
 
         function show(): void {
+            if (root._quitting)
+                return;
             if (windowLoader.item)
                 windowLoader.item.showWindow();
         }
@@ -62,11 +64,15 @@ ShellRoot {
         }
 
         function toggle(): void {
+            if (root._quitting)
+                return;
             if (windowLoader.item)
                 windowLoader.item.toggleWindow();
         }
 
         function openUrl(url: string): void {
+            if (root._quitting)
+                return;
             if (windowLoader.item)
                 windowLoader.item.handleExternalUrl(url);
             else
@@ -90,6 +96,10 @@ ShellRoot {
         if (root._quitting)
             return;
         root._quitting = true;
+        // Hide at once: the engine may need a second or two to save resume
+        // data, and a visible window waiting on it reads as a hung quit.
+        if (windowLoader.item)
+            windowLoader.item.visible = false;
         engineBackend.shutdown();
         quitFallback.start();
     }

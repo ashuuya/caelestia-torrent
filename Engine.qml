@@ -207,6 +207,8 @@ QtObject {
     property bool _adopted: false
 
     function adopt() {
+        if (root._quitting)
+            return;
         root._adopted = true;
         root.status = "running";
         root.error = "";
@@ -242,7 +244,7 @@ QtObject {
     }
 
     function checkVersion() {
-        if (root._versionInFlight)
+        if (root._quitting || root._versionInFlight)
             return;
         if (Date.now() > root.versionDeadline) {
             root.fail("internal_error", `Движок не ответил на 127.0.0.1:${root.port} за 20 секунд.`);
@@ -252,6 +254,8 @@ QtObject {
         root._versionInFlight = true;
         root.request("GET", "/app/version", null, (status, body) => {
             root._versionInFlight = false;
+            if (root._quitting)
+                return;
             if (status === 200) {
                 versionPoll.stop();
                 root.status = "running";
@@ -290,6 +294,8 @@ QtObject {
     }
 
     function fail(kind, message) {
+        if (root._quitting)
+            return;
         root.status = kind;
         root.error = message;
         syncTimer.stop();
@@ -300,6 +306,14 @@ QtObject {
         if (root._quitting)
             return;
         root._quitting = true;
+        // Polling a stopping engine would flip it to no_response and flash
+        // "Движок не отвечает." while the app is already on its way out.
+        syncTimer.stop();
+        transferTimer.stop();
+        versionPoll.stop();
+        pendingTimer.stop();
+        root.status = "stopped";
+        root.error = "";
         helperProcess.running = false;
         if (root.engineProcess.running) {
             root.engineProcess.signal(15);
@@ -366,12 +380,16 @@ QtObject {
     property bool _syncQueued: false
 
     function fetchSync() {
+        if (root._quitting)
+            return;
         if (root._syncInFlight) {
             root._syncQueued = true;
             return;
         }
         root._syncInFlight = true;
         root.request("GET", `/sync/maindata?rid=${root.revision}`, null, (status, body) => {
+            if (root._quitting)
+                return;
             if (status !== 200) {
                 root.syncFinished();
                 root._failures++;
@@ -419,8 +437,10 @@ QtObject {
     property bool loaded: false
 
     function fetchTransfer() {
+        if (root._quitting)
+            return;
         root.request("GET", "/transfer/info", null, (status, body) => {
-            if (status !== 200)
+            if (root._quitting || status !== 200)
                 return;
             try {
                 root.transfer = JSON.parse(body);
