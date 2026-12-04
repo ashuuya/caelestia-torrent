@@ -52,12 +52,12 @@ Python в рантайме не используется.
 
 ### Бинарный пакет
 
-В [GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.12.0)
-лежит `caelestia-torrent-0.12.0-1-x86_64.pkg.tar.zst` для Arch Linux x86_64.
-Пакет собран из тега `v0.12.0`, зависимости те же:
+В [GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.13.0)
+лежит `caelestia-torrent-0.13.0-1-x86_64.pkg.tar.zst` для Arch Linux x86_64.
+Пакет собран из тега `v0.13.0`, зависимости те же:
 
 ```sh
-sudo pacman -U caelestia-torrent-0.12.0-1-x86_64.pkg.tar.zst
+sudo pacman -U caelestia-torrent-0.13.0-1-x86_64.pkg.tar.zst
 ```
 
 ### AUR
