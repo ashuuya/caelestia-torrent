@@ -8,12 +8,11 @@
 import QtQuick
 import Caelestia.Components
 import Caelestia.Config
-import "extern/caelestia-palette"
 
 Item {
     id: root
 
-    readonly property var palette: CaelestiaPalette
+    readonly property var palette: Colours
     readonly property bool ready: root.palette.ready
     readonly property real clamped: Math.max(0, Math.min(1, root.value))
     readonly property real lineWidth: Tokens.padding.extraSmall

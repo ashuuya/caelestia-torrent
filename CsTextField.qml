@@ -7,12 +7,11 @@
 
 import QtQuick
 import Caelestia.Config
-import "extern/caelestia-palette"
 
 Rectangle {
     id: root
 
-    readonly property var palette: CaelestiaPalette
+    readonly property var palette: Colours
     readonly property bool floating: input.activeFocus || input.text !== ""
 
     property alias text: input.text

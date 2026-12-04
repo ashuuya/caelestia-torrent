@@ -5,12 +5,11 @@
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
-import "extern/caelestia-palette"
 
 Rectangle {
     id: root
 
-    readonly property var palette: CaelestiaPalette
+    readonly property var palette: Colours
     readonly property bool ready: root.palette.ready
 
     property string text: ""

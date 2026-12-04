@@ -6,14 +6,13 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Caelestia.Config
-import "extern/caelestia-palette"
 import "js/Format.js" as Format
 import "i18n"
 
 Rectangle {
     id: root
 
-    readonly property var palette: CaelestiaPalette
+    readonly property var palette: Colours
 
     required property var engine
     required property string hash

@@ -5,13 +5,12 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "extern/caelestia-palette"
 import "i18n"
 
 ShellRoot {
     id: root
 
-    readonly property var palette: CaelestiaPalette
+    readonly property var palette: Colours
     property bool _quitting: false
     property string _pendingUrl: ""
 
@@ -32,11 +31,10 @@ ShellRoot {
         }
     }
 
-    // The window is built only after the palette is readable, so no binding
-    // ever evaluates against an empty colour set.
+    // Colours.qml always yields a full set (live palette or the bundled
+    // snapshot), so the window can be built unconditionally.
     Loader {
         id: windowLoader
-        active: root.palette.ready
         sourceComponent: windowComponent
         onLoaded: {
             if (root._pendingUrl !== "") {
