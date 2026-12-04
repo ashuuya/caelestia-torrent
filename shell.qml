@@ -5,13 +5,13 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 import "i18n"
 
 ShellRoot {
     id: root
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
     property bool _quitting: false
     property string _pendingUrl: ""
 

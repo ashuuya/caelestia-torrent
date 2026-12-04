@@ -9,7 +9,7 @@ import Quickshell
 import Quickshell.Io
 import Caelestia.Blobs
 import Caelestia.Config
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 import "js/Format.js" as Format
 import "js/Maindata.js" as Maindata
 import "i18n"
@@ -20,7 +20,7 @@ FloatingWindow {
     required property var engine
     required property var settings
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
     readonly property bool paletteReady: win.palette.ready
     readonly property int detailWidth: Math.round(win.width * 0.40)
     readonly property color blobColour: win.paletteReady ? win.palette.layer(win.palette.colours.surfaceContainerLow, 1) : "transparent"

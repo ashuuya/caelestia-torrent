@@ -4,12 +4,12 @@
 
 import QtQuick
 import Caelestia.Config
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 
 Text {
     id: root
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
     property font fontStyle: Tokens.font.icon.medium
     property real fill: 1
     // Shell drops the grade in dark themes; -25 keeps the glyphs readable on dark surfaces.

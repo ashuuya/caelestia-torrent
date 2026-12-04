@@ -7,7 +7,7 @@ import QtQuick
 import QtQuick.Dialogs
 import QtQuick.Effects
 import Caelestia.Config
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 import "js/Format.js" as Format
 import "i18n"
 

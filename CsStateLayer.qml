@@ -6,12 +6,12 @@
 import QtQuick
 import QtQuick.Shapes
 import Caelestia.Config
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 
 MouseArea {
     id: root
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
 
     property color color: root.palette.colours.onSurface
     property real radius: parent && parent.radius !== undefined ? parent.radius : 0

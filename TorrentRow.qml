@@ -5,14 +5,14 @@
 import QtQuick
 import Quickshell
 import Caelestia.Config
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 import "js/Format.js" as Format
 import "i18n"
 
 Rectangle {
     id: root
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
     readonly property bool paused: String(state).startsWith("paused") || String(state).startsWith("stopped")
     readonly property bool complete: progress >= 1
 

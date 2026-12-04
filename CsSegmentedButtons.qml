@@ -8,12 +8,12 @@
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 
 Row {
     id: root
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
     readonly property bool ready: root.palette.ready
     readonly property real gap: Tokens.padding.extraSmall / 2
     readonly property int duration: Tokens.anim.durations.expressiveFastEffects

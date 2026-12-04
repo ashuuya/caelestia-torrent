@@ -8,12 +8,12 @@
 
 import QtQuick
 import Caelestia.Config
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 
 Item {
     id: root
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
     readonly property bool ready: root.palette.ready
     readonly property real trackHeight: Tokens.padding.large
     readonly property real trackShape: Tokens.padding.small

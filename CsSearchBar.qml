@@ -5,12 +5,12 @@
 
 import QtQuick
 import Caelestia.Config
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 
 Rectangle {
     id: root
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
 
     property alias text: input.text
     property string placeholder: ""

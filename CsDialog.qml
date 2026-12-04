@@ -4,12 +4,12 @@
 
 import QtQuick
 import Caelestia.Config
-import "extern/caelestia-palette" as CaelestiaPalette
+import "extern/caelestia-palette"
 
 Item {
     id: root
 
-    readonly property var palette: CaelestiaPalette.Palette
+    readonly property var palette: CaelestiaPalette
 
     default property alias content: body.data
     property string title: ""
