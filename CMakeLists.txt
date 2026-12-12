@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(caelestia-torrent VERSION 0.13.0 LANGUAGES CXX)
+project(caelestia-torrent VERSION 0.15.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 
@@ -20,11 +20,6 @@ configure_file(Version.qml.in ${CMAKE_CURRENT_BINARY_DIR}/Version.qml @ONLY)
 install(FILES ${APP_QML} ${CMAKE_CURRENT_BINARY_DIR}/Version.qml README.md LICENSE DESTINATION share/caelestia-torrent)
 install(DIRECTORY js DESTINATION share/caelestia-torrent)
 install(DIRECTORY i18n DESTINATION share/caelestia-torrent)
-install(FILES
-    extern/caelestia-palette/qmldir
-    extern/caelestia-palette/CaelestiaPalette.qml
-    extern/caelestia-palette/PaletteMath.qml
-    DESTINATION share/caelestia-torrent/extern/caelestia-palette)
 
 configure_file(bin/caelestia-torrent.in ${CMAKE_CURRENT_BINARY_DIR}/caelestia-torrent @ONLY)
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/caelestia-torrent DESTINATION ${CMAKE_INSTALL_BINDIR})

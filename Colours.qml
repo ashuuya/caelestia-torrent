@@ -8,7 +8,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Caelestia.Config
-import "extern/caelestia-palette"
+import Caelestia.Palette
+import "js"
 import "js/DefaultScheme.js" as DefaultScheme
 
 Singleton {
@@ -34,7 +35,7 @@ Singleton {
         if (!root.usingDefault)
             return CaelestiaPalette.alterColour(c, alter, layer);
         if (layer === undefined)
-            return math.alterColour(c, math.layers, alter ?? 1);
+            return math.alterColour(c, alter ?? 1, 1);
         return math.alterColour(c, alter, layer);
     }
 

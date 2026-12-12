@@ -29,7 +29,7 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 - не поддерживает другие оболочки: рассчитано только на Caelestia + Hyprland;
 - не полная замена официальному qBittorrent по функциям — набор MVP уже.
 
-Версия 0.13.0 — MVP: список торрентов, добавление magnet/URL/.torrent,
+Версия 0.15.0 — MVP: список торрентов, добавление magnet/URL/.torrent,
 пауза и возобновление, удаление с файлами и без, глобальные лимиты,
 фильтры и поиск, панель деталей, настройки каталога загрузок и языка
 (ru/en), трей и уведомления. Если схема Caelestia недоступна, приложение
@@ -39,6 +39,9 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 
 Целевая система — Arch Linux с Caelestia shell.
 
+- `caelestia-palette` — пакет `.pkg.tar.zst` из
+  [GitHub Release](https://github.com/ashuuya/caelestia-palette/releases)
+  палитры, ставится первым; даёт модуль `Caelestia.Palette`;
 - `caelestia-shell` — из AUR; подтягивает `quickshell-git` (команда `qs`),
   `qt6-m3shapes-git` и шрифты Caelestia;
 - `qbittorrent-nox` — из official;
@@ -52,12 +55,12 @@ Python в рантайме не используется.
 
 ### Бинарный пакет
 
-В [GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.13.0)
-лежит `caelestia-torrent-0.13.0-1-x86_64.pkg.tar.zst` для Arch Linux x86_64.
-Пакет собран из тега `v0.13.0`, зависимости те же:
+В [GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.15.0)
+лежит `caelestia-torrent-0.15.0-1-x86_64.pkg.tar.zst` для Arch Linux x86_64.
+Пакет собран из тега `v0.15.0`, зависимости те же:
 
 ```sh
-sudo pacman -U caelestia-torrent-0.13.0-1-x86_64.pkg.tar.zst
+sudo pacman -U caelestia-torrent-0.15.0-1-x86_64.pkg.tar.zst
 ```
 
 ### AUR
@@ -74,7 +77,7 @@ yay -S caelestia-torrent
 ### Из исходников
 
 ```sh
-git clone --recurse-submodules https://github.com/ashuuya/caelestia-torrent.git
+git clone https://github.com/ashuuya/caelestia-torrent.git
 cd caelestia-torrent
 cmake -B build -DCMAKE_INSTALL_PREFIX=~/.local
 cmake --build build
@@ -83,7 +86,7 @@ cmake --install build
 
 Установка без прав root раскладывает:
 
-- `~/.local/share/caelestia-torrent/` — QML-дерево и палитровый модуль;
+- `~/.local/share/caelestia-torrent/` — QML-дерево;
 - `~/.local/bin/caelestia-torrent` — wrapper;
 - `~/.local/libexec/caelestia-torrent-tray` — tray-helper;
 - `~/.local/share/applications/caelestia-torrent.desktop`;
@@ -107,8 +110,8 @@ cmake --install build
 | `js/Ini.js` | писатель/парсер `qBittorrent.conf` |
 | `js/Maindata.js` | слияние `sync/maindata`, фильтры |
 | `js/Format.js` | размеры, скорости, ETA, подписи состояний |
-| `tray/main.cpp` | StatusNotifierItem + DBusMenu |
-| `extern/caelestia-palette` | git-сабмодуль с палитрой |
+| `tray/main.cpp` | StatusNotifierItem + DBusMenu, портальный выбор `.torrent` |
+| `caelestia-palette` | внешняя зависимость: пакет с модулем `Caelestia.Palette` |
 
 ### Движок
 
