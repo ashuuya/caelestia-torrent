@@ -37,42 +37,46 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 
 ## Зависимости
 
-Целевая система — Arch Linux с Caelestia shell.
+Целевая система — Arch Linux x86_64 с Caelestia shell на Hyprland.
 
-- `caelestia-palette` — пакет `.pkg.tar.zst` из
-  [GitHub Release](https://github.com/ashuuya/caelestia-palette/releases)
-  палитры, ставится первым; даёт модуль `Caelestia.Palette`;
+- `caelestia-palette` — пакет палитры 1.0 из её
+  [GitHub Release](https://github.com/ashuuya/caelestia-palette/releases);
+  ставится первым и даёт модуль `Caelestia.Palette`;
 - `caelestia-shell` — из AUR; подтягивает `quickshell-git` (команда `qs`),
   `qt6-m3shapes-git` и шрифты Caelestia;
 - `qbittorrent-nox` — из official;
 - `qt6-base` — из official;
 - `libnotify` — из official;
-- `base-devel`, `cmake`, `git` — для сборки из исходников.
+- `base-devel`, `cmake`, `git` — только для сборки из исходников.
 
 Python в рантайме не используется.
 
 ## Установка
 
-### Бинарный пакет
+Порядок важен: сначала палитра, потом клиент. Пакет клиента объявляет
+зависимость `caelestia-palette>=1.0`, и pacman не даст поставить его раньше.
 
-В [GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.15.0)
-лежит `caelestia-torrent-0.15.0-1-x86_64.pkg.tar.zst` для Arch Linux x86_64.
-Пакет собран из тега `v0.15.0`, зависимости те же:
+### 1. Палитра
+
+Скачать `caelestia-palette-1.0.0-1-any.pkg.tar.zst` из
+[GitHub Release палитры](https://github.com/ashuuya/caelestia-palette/releases)
+и поставить:
+
+```sh
+sudo pacman -U caelestia-palette-1.0.0-1-any.pkg.tar.zst
+```
+
+### 2. Клиент
+
+Скачать `caelestia-torrent-0.15.0-1-x86_64.pkg.tar.zst` из
+[GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.15.0)
+и поставить:
 
 ```sh
 sudo pacman -U caelestia-torrent-0.15.0-1-x86_64.pkg.tar.zst
 ```
 
-### AUR
-
-Пакет `caelestia-torrent` подготовлен, но регистрация в AUR временно закрыта.
-После открытия:
-
-```sh
-yay -S caelestia-torrent
-```
-
-А пока используйте бинарный пакет или сборку из исходников.
+Пакет собран из тега `v0.15.0`; SHA-256 файла указан в описании релиза.
 
 ### Из исходников
 
