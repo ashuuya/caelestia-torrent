@@ -30,11 +30,13 @@ Rectangle {
     readonly property color contentColor: root.foreground.a > 0 ? root.foreground : root.primary ? root.palette.colours.onPrimary : root.danger ? root.palette.colours.onError : root.tonal ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurface
 
     // Even height and square footprint for icon-only, like Caelestia's IconButton.
+    // MD3: 24dp of horizontal padding and a 40dp-tall pill, so short labels
+    // like Save/Cancel do not look pinched.
     implicitHeight: {
-        const h = row.implicitHeight + Tokens.padding.small * 2;
+        const h = row.implicitHeight + Tokens.padding.medium * 2;
         return h % 2 !== 0 ? h + 1 : h;
     }
-    implicitWidth: root.iconOnly ? root.implicitHeight : row.implicitWidth + Tokens.padding.medium * 2
+    implicitWidth: root.iconOnly ? root.implicitHeight : row.implicitWidth + Tokens.padding.medium * 4
     // MD3 Expressive: round at rest, square while held.
     radius: root.radiusMorph && stateLayer.pressed ? Tokens.rounding.large : Tokens.rounding.full
     color: {
