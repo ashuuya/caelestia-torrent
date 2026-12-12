@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Files of a freshly added torrent: choose what to download before it starts.
-// The torrent is added stopped, so nothing is written until this is confirmed.
+// The dialog opens at once; a magnet has no file list until the metadata is
+// in, so the list area shows the contained loading indicator meanwhile.
 
 import QtQuick
 import Caelestia.Config
@@ -14,22 +15,35 @@ CsDialog {
 
     property string hash: ""
     property var files: []
+    // True while the metadata (and with it the file list) is still on its way.
+    property bool loading: false
     // Checked means "download". Folders carry the ids of their children.
     property var checked: ({})
     property var rows: []
 
     title: I18n.t("files.title")
 
+    readonly property real listHeight: Tokens.font.body.medium.pointSize * 22
+
+    // files === null: the torrent is added, the list is not known yet.
     function load(h, name, list) {
         root.hash = h;
-        root.files = list;
         root.title = name !== "" ? name : I18n.t("files.title");
+        root.open = true;
+        if (!list) {
+            root.loading = true;
+            root.files = [];
+            root.checked = {};
+            root.rows = [];
+            return;
+        }
+        root.loading = false;
+        root.files = list;
         const state = {};
         for (let i = 0; i < list.length; i++)
             state[i] = true;
         root.checked = state;
         root.rows = root.buildRows(list);
-        root.open = true;
     }
 
     function buildRows(list) {
@@ -68,10 +82,13 @@ CsDialog {
         root.checked = next;
     }
 
-    // Cancel drops the torrent that was added stopped for this dialog.
+    // Cancel (or the close button, or a click on the backdrop) drops the
+    // torrent that was added for this dialog.
     function cancel() {
         root.engine.remove(root.hash, false);
         root.open = false;
+        // After the dialog is closed: the next queued torrent opens its own.
+        root.engine.chooseFinished(root.hash);
     }
 
     function finish() {
@@ -83,15 +100,55 @@ CsDialog {
             root.engine.setFilePriority(root.hash, skipped, 0);
         root.engine.torrentAction(root.hash, "start", "resume");
         root.open = false;
+        root.engine.chooseFinished(root.hash);
     }
+
+    // The dialog is dismissed by the close button or the backdrop too, and
+    // that must not leave the torrent behind without a way to pick files.
+    onClosed: root.cancel()
 
     Column {
         width: parent.width
         spacing: Tokens.spacing.medium
 
+        Item {
+            width: parent.width
+            height: root.listHeight
+            visible: root.loading
+
+            Column {
+                anchors.centerIn: parent
+                spacing: Tokens.spacing.medium
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    implicitWidth: spinner.implicitSize + Tokens.padding.large * 2
+                    implicitHeight: spinner.implicitSize + Tokens.padding.large * 2
+                    radius: Tokens.rounding.full
+                    color: root.palette.colours.primaryContainer
+
+                    CsLoadingIndicator {
+                        id: spinner
+
+                        anchors.centerIn: parent
+                        implicitSize: Math.round(Tokens.font.icon.large.pointSize * 1.5)
+                        color: root.palette.colours.onPrimaryContainer
+                    }
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: I18n.t("files.fetching")
+                    color: root.palette.colours.onSurfaceVariant
+                    font: Tokens.font.body.medium
+                }
+            }
+        }
+
         Flickable {
             width: parent.width
-            height: Math.min(fileList.implicitHeight, Tokens.font.body.medium.pointSize * 22)
+            height: Math.min(fileList.implicitHeight, root.listHeight)
+            visible: !root.loading
             contentHeight: fileList.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -168,6 +225,7 @@ CsDialog {
             CsButton {
                 text: I18n.t("files.downloadSelected")
                 primary: true
+                enabled: !root.loading
                 onClicked: root.finish()
             }
 

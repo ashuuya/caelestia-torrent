@@ -14,13 +14,16 @@
 #include <QDBusObjectPath>
 #include <QDBusVariant>
 #include <QDBusVirtualObject>
+#include <QEventLoop>
 #include <QStringList>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantMap>
 
 #include <csignal>
+#include <cstdio>
 #include <unistd.h>
 
 namespace {
@@ -116,6 +119,97 @@ QList<QVariant> menuChildren() {
         children.append(QVariant::fromValue(item));
     }
     return children;
+}
+
+// The portal hands the chooser's result to a Request object as a signal, so
+// the helper is one blocking D-Bus call plus a wait for that reply.
+class PortalPicker : public QObject {
+    Q_OBJECT
+
+public:
+    bool done = false;
+    uint result = 2;
+    QStringList uris;
+
+public slots:
+    void Response(uint response, const QVariantMap &results) {
+        done = true;
+        result = response;
+        uris = results.value(QStringLiteral("uris")).toStringList();
+        emit answered();
+    }
+
+signals:
+    void answered();
+};
+
+// Signature is the one FreshGram and other desktop apps show: the GTK portal
+// dialog, not a toolkit-drawn substitute. Empty parent window = standalone.
+int pickTorrentFiles(const QString &title, const QString &startDir) {
+    const QString service = QStringLiteral("org.freedesktop.portal.Desktop");
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        qWarning("caelestia-torrent-tray: picker: no session bus");
+        return 1;
+    }
+
+    // Request path is fixed by the caller's unique name and the token, so the
+    // reply signal is subscribed before the call that may emit it.
+    const QString token = QStringLiteral("caelestia_torrent_%1").arg(QCoreApplication::applicationPid());
+    QString sender = bus.baseService().mid(1);
+    sender.replace(QLatin1Char('.'), QLatin1Char('_'));
+    const QString path = QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2").arg(sender, token);
+
+    PortalPicker picker;
+    QEventLoop loop;
+    if (!bus.connect(service, path, QStringLiteral("org.freedesktop.portal.Request"), QStringLiteral("Response"),
+                     &picker, SLOT(Response(uint, QVariantMap))))
+        qWarning("caelestia-torrent-tray: picker: cannot subscribe to %s", qPrintable(path));
+    QObject::connect(&picker, &PortalPicker::answered, &loop, &QEventLoop::quit);
+    QTimer timeout;
+    timeout.setSingleShot(true);
+    QObject::connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
+    timeout.start(600000);
+
+    QVariantMap options;
+    options.insert(QStringLiteral("handle_token"), token);
+    options.insert(QStringLiteral("multiple"), true);
+    if (!startDir.isEmpty())
+        options.insert(QStringLiteral("current_folder"), (startDir + QLatin1Char('\0')).toUtf8());
+
+    QDBusMessage call = QDBusMessage::createMethodCall(
+        service, QStringLiteral("/org/freedesktop/portal/desktop"),
+        QStringLiteral("org.freedesktop.portal.FileChooser"), QStringLiteral("OpenFile"));
+    call << QString() << title << options;
+    QDBusMessage reply = bus.call(call);
+    // Portal 1.22 moved Open to OpenFile; older ones only know Open.
+    if (reply.type() != QDBusMessage::ReplyMessage
+        && reply.errorName() == QLatin1String("org.freedesktop.DBus.Error.UnknownMethod")) {
+        QDBusMessage legacy = QDBusMessage::createMethodCall(
+            service, QStringLiteral("/org/freedesktop/portal/desktop"),
+            QStringLiteral("org.freedesktop.portal.FileChooser"), QStringLiteral("Open"));
+        legacy << QString() << title << options;
+        reply = bus.call(legacy);
+    }
+    if (reply.type() != QDBusMessage::ReplyMessage) {
+        qWarning("caelestia-torrent-tray: picker: %s", qPrintable(reply.errorMessage()));
+        return 1;
+    }
+
+    loop.exec();
+    if (!picker.done || picker.result != 0)
+        return 1;
+
+    QStringList paths;
+    for (const QString &uri : picker.uris) {
+        const QString local = QUrl(uri).toLocalFile();
+        if (!local.isEmpty())
+            paths.append(local);
+    }
+    const QByteArray out = paths.join(QLatin1Char('\n')).toUtf8() + '\n';
+    std::fwrite(out.constData(), 1, size_t(out.size()), stdout);
+    std::fflush(stdout);
+    return 0;
 }
 
 class SniAdaptor : public QDBusAbstractAdaptor {
@@ -338,6 +432,12 @@ int main(int argc, char *argv[]) {
         else if (args.at(i) == QLatin1String("--config") && i + 1 < args.size())
             g_configPath = args.at(++i);
     }
+
+    // Before the tray item exists: the picker is a separate short-lived
+    // process and must not register a second menu icon.
+    const int pickIndex = args.indexOf(QStringLiteral("--pick-files"));
+    if (pickIndex >= 0)
+        return pickTorrentFiles(args.value(pickIndex + 1), args.value(pickIndex + 2));
 
     const QString serviceName = QStringLiteral("org.kde.StatusNotifierItem-%1-1").arg(QCoreApplication::applicationPid());
     QDBusConnection bus = QDBusConnection::sessionBus();

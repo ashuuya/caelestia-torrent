@@ -3,7 +3,6 @@
 // Main frameless window: torrent list, details, add/settings dialogs.
 
 import QtQuick
-import QtQuick.Dialogs
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
@@ -593,24 +592,29 @@ FloatingWindow {
         }
     }
 
-    // The system file dialog (xdg-desktop-portal) floats above the window and
-    // supports multi-select; magnet links still arrive through the entry.
+    // The portal chooser is the same window other desktop apps open; the tray
+    // helper carries the D-Bus call and prints the picked paths.
     function pickTorrent() {
-        torrentDialog.open();
+        if (torrentPicker.running)
+            return;
+        torrentPicker.running = true;
     }
 
-    FileDialog {
-        id: torrentDialog
+    Process {
+        id: torrentPicker
 
-        title: I18n.t("main.addTorrents")
-        fileMode: FileDialog.OpenFiles
-        nameFilters: [I18n.t("main.torrentFilter")]
-        currentFolder: "file://" + win.settings.savePath
+        command: [win.engine.helperBin, "--pick-files", I18n.t("main.addTorrents"), win.settings.savePath]
+        stdout: StdioCollector {
+            id: torrentPickerOutput
 
-        onAccepted: {
-            for (const url of selectedFiles) {
-                const path = decodeURIComponent(url.toString().replace("file://", ""));
-                win.engine.addTorrentFile(path);
+            waitForEnd: true
+        }
+        onExited: (code) => {
+            if (code !== 0)
+                return;
+            for (const path of torrentPickerOutput.text.split("\n")) {
+                if (path !== "")
+                    win.engine.addTorrentFile(path);
             }
         }
     }

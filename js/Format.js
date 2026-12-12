@@ -44,9 +44,10 @@ function stateKey(state) {
     switch (state) {
     case "downloading":
     case "forcedDL":
+        return "state.downloading";
     case "metaDL":
     case "forcedMetaDL":
-        return "state.downloading";
+        return "state.meta";
     case "stalledDL":
         return "state.stalled";
     case "uploading":

@@ -27,7 +27,6 @@ var strings = {
     "main.paletteUnavailable": "Palette unavailable: {0}",
     "main.paletteWaiting": "Waiting for the Caelestia palette…",
     "main.addTorrents": "Add torrents",
-    "main.torrentFilter": "Torrents (*.torrent)",
     "main.deleteTorrents": "Delete torrents",
     "main.deleteTorrent": "Delete torrent",
     "main.deleteBody": "Delete the files with the torrent or keep them on disk.",
@@ -61,6 +60,7 @@ var strings = {
     "detail.directory": "Folder",
     "detail.files": "Files · {0}",
 
+    "state.meta": "Fetching metadata",
     "state.downloading": "Downloading",
     "state.stalled": "Waiting for peers",
     "state.uploading": "Seeding",
@@ -84,5 +84,6 @@ var strings = {
     "engine.noResponse": "The engine is not responding.",
 
     "files.title": "Torrent files",
+    "files.fetching": "Fetching the file list…",
     "files.downloadSelected": "Download selected"
 };

@@ -27,7 +27,6 @@ var strings = {
     "main.paletteUnavailable": "Палитра недоступна: {0}",
     "main.paletteWaiting": "Ожидание палитры Caelestia…",
     "main.addTorrents": "Добавить торренты",
-    "main.torrentFilter": "Торренты (*.torrent)",
     "main.deleteTorrents": "Удалить торренты",
     "main.deleteTorrent": "Удалить торрент",
     "main.deleteBody": "Файлы можно удалить вместе с торрентом или оставить на диске.",
@@ -61,6 +60,7 @@ var strings = {
     "detail.directory": "Каталог",
     "detail.files": "Файлы · {0}",
 
+    "state.meta": "Получение метаданных",
     "state.downloading": "Скачивается",
     "state.stalled": "Ожидает пиров",
     "state.uploading": "Раздаётся",
@@ -84,5 +84,6 @@ var strings = {
     "engine.noResponse": "Движок не отвечает.",
 
     "files.title": "Файлы торрента",
+    "files.fetching": "Получение списка файлов…",
     "files.downloadSelected": "Скачать выбранные"
 };

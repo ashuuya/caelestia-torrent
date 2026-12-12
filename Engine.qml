@@ -613,14 +613,33 @@ QtObject {
             root.request("POST", "/torrents/delete", `hashes=${encodeURIComponent(hash)}&deleteFiles=${withFiles ? "true" : "false"}`, () => root.fetchSyncNow());
     }
 
+    // A magnet or URL is added running: a stopped magnet never fetches its
+    // metadata, and the file list needs it. _checkPending stops it again as
+    // soon as the list is known, before any data is written.
     function addUrls(text) {
         if (!root.running)
             return;
-        root.request("POST", "/torrents/add", `urls=${encodeURIComponent(String(text).trim())}`, (status) => {
-            if (status !== 200)
+        root.request("POST", "/torrents/add", `urls=${encodeURIComponent(String(text).trim())}`, (status, body) => {
+            if (status !== 200) {
                 console.log(`caelestia-torrent: add failed with HTTP ${status}`);
+                return;
+            }
+            root._queueChoose(body, root._magnetName(text));
             root.fetchSyncNow();
         });
+    }
+
+    // Magnet links carry their display name, so the dialog has a title before
+    // the metadata arrives.
+    function _magnetName(text) {
+        const match = String(text).match(/[?&]dn=([^&]*)/);
+        if (!match)
+            return "";
+        try {
+            return decodeURIComponent(match[1].replace(/\+/g, " "));
+        } catch (e) {
+            return match[1];
+        }
     }
 
     // Uploads .torrent files one at a time through curl. The API key is passed
@@ -634,38 +653,78 @@ QtObject {
         root.uploadNext();
     }
 
+    // Opens the file dialog right away (files === null while the metadata is
+    // still on its way) and sends the list a second time when it is known.
     signal torrentPending(string hash, string name, var files)
 
     // The add response names the torrent, so there is no need to diff the
     // model; diffing also broke when the same torrent was re-added.
+    function _queueChoose(body, name) {
+        try {
+            const added = JSON.parse(body).added_torrent_ids || [];
+            if (added.length === 0)
+                return;
+            root._chooseQueue.push({hash: added[0], name: name || ""});
+            root._pumpChoose();
+        } catch (e) {
+            console.log("caelestia-torrent: cannot read the add response");
+        }
+    }
+
+    property var _chooseQueue: []
     property string _awaitHash: ""
+    property string _dialogHash: ""
+    property bool _filesInFlight: false
     property bool _pendingChoose: false
-    property int _pendingTries: 0
 
     property Timer pendingTimer: Timer {
-        interval: 300
+        interval: 400
         repeat: true
         onTriggered: root._checkPending()
     }
 
-    function _checkPending() {
-        if (root._awaitHash === "") {
-            pendingTimer.stop();
+    // One dialog at a time: the next queued torrent waits for chooseFinished.
+    function _pumpChoose() {
+        if (root._awaitHash !== "" || root._dialogHash !== "" || root._chooseQueue.length === 0)
             return;
+        const item = root._chooseQueue.shift();
+        root._awaitHash = item.hash;
+        root.torrentPending(item.hash, item.name, null);
+        pendingTimer.start();
+    }
+
+    // Called by the dialog when it is confirmed, cancelled or dismissed.
+    function chooseFinished(hash) {
+        if (root._awaitHash === hash) {
+            root._awaitHash = "";
+            pendingTimer.stop();
+            root._filesInFlight = false;
         }
-        for (let i = 0; i < root.model.count; i++) {
-            const t = root.model.get(i);
-            if (t.hash === root._awaitHash) {
-                pendingTimer.stop();
-                root._awaitHash = "";
-                root.fetchFiles(t.hash, files => root.torrentPending(t.hash, t.name, files));
+        if (root._dialogHash === hash)
+            root._dialogHash = "";
+        root._pumpChoose();
+    }
+
+    function _checkPending() {
+        if (root._awaitHash === "" || root._filesInFlight)
+            return;
+        const hash = root._awaitHash;
+        root._filesInFlight = true;
+        // The files endpoint is empty until the metadata is in, and asking it
+        // directly skips the 1 s sync tick that waiting on size paid.
+        root.fetchFiles(hash, files => {
+            root._filesInFlight = false;
+            if (root._awaitHash !== hash)
                 return;
-            }
-        }
-        if (++root._pendingTries > 10) {
+            if (files.length === 0)
+                return;
             pendingTimer.stop();
             root._awaitHash = "";
-        }
+            root._dialogHash = hash;
+            const t = root.torrentByHash(hash);
+            root.torrentAction(hash, "stop", "pause");
+            root.torrentPending(hash, t ? t.name : "", files);
+        });
     }
 
     function uploadNext() {
@@ -674,7 +733,6 @@ QtObject {
         const item = root._uploadQueue.shift();
         const encodedPath = item.path.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
         root._pendingChoose = item.choose;
-        root._pendingTries = 0;
         root._uploadConfig = `url = "${root.apiBase}/torrents/add"\nheader = "Authorization: Bearer ${root.apiKey}"\nform = "torrents=@\\"${encodedPath}\\""\n`
             + (item.choose ? 'form = "stopped=true"\n' : "");
         // The previous upload switched stdin off to make curl act on it;
@@ -705,16 +763,7 @@ QtObject {
                 if (!code.startsWith("2")) {
                     console.log(`caelestia-torrent: torrent upload failed with HTTP ${code}`);
                 } else if (root._pendingChoose) {
-                    try {
-                        const added = JSON.parse(body).added_torrent_ids || [];
-                        if (added.length > 0) {
-                            root._awaitHash = added[0];
-                            root._pendingTries = 0;
-                            root.pendingTimer.start();
-                        }
-                    } catch (e) {
-                        console.log("caelestia-torrent: cannot read the add response");
-                    }
+                    root._queueChoose(body);
                 }
                 root.fetchSyncNow();
                 root.uploadNext();
