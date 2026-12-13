@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // MD3 Expressive slider, XS size: two 16 dp track segments with 8 dp corners
-// split by a 6 dp gap around the 4 × 44 dp pill handle, stop indicators on the
-// track and a value indicator shown above the handle while dragging. The value
-// grows exponentially between neighbouring stops. Only the filled part animates
-// (from empty when replay() runs), so the track's ends never move.
+// split by a 6 dp gap around the 4 × 44 dp pill handle, and a value indicator
+// shown above the handle while dragging. The value grows exponentially between
+// neighbouring scale stops, which carry no marks: the slider is continuous.
+// Only the filled part animates (from empty when replay() runs), so the track's
+// ends never move.
 // Reference: m3.material.io/components/sliders/specs
 
 import QtQuick
@@ -21,8 +22,7 @@ Item {
     readonly property real handleHeight: Tokens.padding.extraLarge + Tokens.padding.large
     // The track parts stop short of the handle: 6 dp on each side.
     readonly property real gap: Tokens.padding.extraSmall + Tokens.padding.extraSmall / 2
-    readonly property real stopSize: Tokens.padding.extraSmall + Tokens.padding.extraSmall / 2
-    // Stops and the handle keep clear of the rounded ends.
+    // The handle keeps clear of the rounded ends.
     readonly property real inset: Tokens.padding.large
     readonly property real trackWidth: Math.max(0, root.width - root.inset * 2)
     readonly property real fraction: root.fractionOf(root.value)
@@ -106,31 +106,6 @@ Item {
         height: root.trackHeight
         radius: root.trackShape
         color: root.ready ? root.palette.colours.secondaryContainer : "transparent"
-    }
-
-    // Stop indicators sit on either track part. The first and last stops land on
-    // the rounded track ends, so they are not drawn, like Compose tick marks; a
-    // stop hidden under the handle gap is skipped too, exactly like the spec
-    // animation.
-    Repeater {
-        model: root.stops.length
-
-        delegate: Rectangle {
-            id: stop
-
-            required property int index
-
-            readonly property real f: root.stops.length > 1 ? stop.index / (root.stops.length - 1) : 0
-            readonly property real center: root.inset + stop.f * Math.max(0, root.trackWidth - width) + width / 2
-
-            x: stop.center - width / 2
-            anchors.verticalCenter: parent.verticalCenter
-            width: root.stopSize
-            height: width
-            radius: Tokens.rounding.full
-            visible: stop.index > 0 && stop.index < root.stops.length - 1 && (stop.center <= root.activeEnd - root.stopSize / 2 || stop.center >= root.inactiveStart + root.stopSize / 2)
-            color: stop.center <= root.handleX ? root.palette.colours.onPrimary : root.palette.colours.onSecondaryContainer
-        }
     }
 
     Rectangle {

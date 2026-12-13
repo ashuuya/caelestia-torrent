@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Settings: download directory and global speed limits. Limits use stops from
-// 5 KiB/s to 100 MiB/s with an exponential step between them.
+// 0 (no limit) and 1 MiB/s to 100 MiB/s with an exponential step between them.
 
 import QtQuick
 import QtQuick.Dialogs
