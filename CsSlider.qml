@@ -3,7 +3,8 @@
 // MD3 Expressive slider, XS size: two 16 dp track segments with 8 dp corners
 // split by a 6 dp gap around the 4 × 44 dp pill handle, stop indicators on the
 // track and a value indicator shown above the handle while dragging. The value
-// grows exponentially between neighbouring stops.
+// grows exponentially between neighbouring stops. Only the filled part animates
+// (from empty when replay() runs), so the track's ends never move.
 // Reference: m3.material.io/components/sliders/specs
 
 import QtQuick
@@ -25,7 +26,10 @@ Item {
     readonly property real inset: Tokens.padding.large
     readonly property real trackWidth: Math.max(0, root.width - root.inset * 2)
     readonly property real fraction: root.fractionOf(root.value)
-    readonly property real handleX: root.inset + Math.max(0, Math.min(root.trackWidth - root.handleWidth, root.fraction * (root.trackWidth - root.handleWidth)))
+    // The only animated value: the handle position and both track segments
+    // derive from it, so a value change moves the fill alone.
+    property real shownFraction: root.fraction
+    readonly property real handleX: root.inset + Math.max(0, Math.min(root.trackWidth - root.handleWidth, root.shownFraction * (root.trackWidth - root.handleWidth)))
     readonly property real activeEnd: Math.max(root.inset, root.handleX - root.gap)
     readonly property real inactiveStart: Math.min(root.width - root.inset, root.handleX + root.handleWidth + root.gap)
 
@@ -38,6 +42,24 @@ Item {
     signal moved(real value)
 
     implicitHeight: root.handleHeight
+
+    Behavior on shownFraction {
+        id: fillBehavior
+
+        NumberAnimation {
+            duration: Tokens.anim.durations.large
+            easing: Tokens.anim.standard
+        }
+    }
+
+    // Refill from empty like the Audio page in system settings. The binding is
+    // dropped to jump to zero, then restored to animate up to the value.
+    function replay() {
+        fillBehavior.enabled = false;
+        root.shownFraction = 0;
+        fillBehavior.enabled = true;
+        root.shownFraction = Qt.binding(() => root.fraction);
+    }
 
     function valueAt(f) {
         const n = root.stops.length;
@@ -73,14 +95,6 @@ Item {
         height: root.trackHeight
         radius: root.trackShape
         color: root.ready ? root.palette.colours.primary : "transparent"
-
-        Behavior on width {
-            enabled: !dragArea.pressed
-            NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastEffects
-                easing: Tokens.anim.expressiveFastEffects
-            }
-        }
     }
 
     Rectangle {
@@ -92,22 +106,6 @@ Item {
         height: root.trackHeight
         radius: root.trackShape
         color: root.ready ? root.palette.colours.secondaryContainer : "transparent"
-
-        Behavior on x {
-            enabled: !dragArea.pressed
-            NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastEffects
-                easing: Tokens.anim.expressiveFastEffects
-            }
-        }
-
-        Behavior on width {
-            enabled: !dragArea.pressed
-            NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastEffects
-                easing: Tokens.anim.expressiveFastEffects
-            }
-        }
     }
 
     // Stop indicators sit on either track part. The first and last stops land on
@@ -144,14 +142,6 @@ Item {
         height: root.handleHeight
         radius: Tokens.rounding.full
         color: root.ready ? root.palette.colours.primary : "transparent"
-
-        Behavior on x {
-            enabled: !dragArea.pressed
-            NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastEffects
-                easing: Tokens.anim.expressiveFastEffects
-            }
-        }
     }
 
     Rectangle {
@@ -193,7 +183,11 @@ Item {
         height: root.handleHeight
         cursorShape: Qt.PointingHandCursor
         preventStealing: true
-        onPressed: (mouse) => root.moved(root.valueAt((mouse.x - root.inset - root.handleWidth / 2) / Math.max(1, root.trackWidth - root.handleWidth)))
+        onPressed: (mouse) => {
+            fillBehavior.enabled = false;
+            root.moved(root.valueAt((mouse.x - root.inset - root.handleWidth / 2) / Math.max(1, root.trackWidth - root.handleWidth)));
+        }
+        onReleased: fillBehavior.enabled = true
         onPositionChanged: (mouse) => {
             if (pressed)
                 root.moved(root.valueAt((mouse.x - root.inset - root.handleWidth / 2) / Math.max(1, root.trackWidth - root.handleWidth)));

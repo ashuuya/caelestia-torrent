@@ -39,6 +39,8 @@ CsDialog {
         root.dirText = root.settings.savePath;
         root.downloadValue = root.settings.downloadLimit / 1024;
         root.uploadValue = root.settings.uploadLimit / 1024;
+        downloadSlider.replay();
+        uploadSlider.replay();
         root.open = true;
     }
 
