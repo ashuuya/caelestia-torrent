@@ -48,12 +48,6 @@ CsDialog {
         return kib <= 0 ? I18n.t("common.noLimit") : Format.speed(Math.round(kib * 1024));
     }
 
-    // The value bubble shows bare numbers, the unit lives under the slider.
-    function limitNumber(kib) {
-        const mib = kib / 1024;
-        return mib === Math.round(mib) ? String(mib) : mib.toFixed(1);
-    }
-
     function apply() {
         const path = dirField.text.trim();
         if (path !== "")
@@ -157,14 +151,23 @@ CsDialog {
 
                             Item {
                                 width: parent.width
-                                height: dirRow.height + Tokens.padding.medium * 2
+                                height: dirRow.height + Tokens.padding.large + Tokens.padding.largeIncreased
+
+                                CsIcon {
+                                    id: dirIcon
+
+                                    x: Tokens.padding.largeIncreased
+                                    y: (parent.height - height) / 2
+                                    text: "folder"
+                                    color: root.palette.colours.onSurfaceVariant
+                                }
 
                                 Row {
                                     id: dirRow
 
-                                    x: Tokens.padding.medium
-                                    y: Tokens.padding.medium
-                                    width: parent.width - Tokens.padding.medium * 2
+                                    x: dirIcon.x + dirIcon.width + Tokens.spacing.medium
+                                    y: Tokens.padding.large
+                                    width: parent.width - x - Tokens.padding.largeIncreased
                                     spacing: Tokens.spacing.small
 
                                     CsTextField {
@@ -185,7 +188,7 @@ CsDialog {
                             }
 
                             Rectangle {
-                                width: parent.width - Tokens.padding.medium * 2
+                                width: parent.width - Tokens.padding.largeIncreased * 2
                                 height: 1
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 color: root.palette.layer(root.palette.colours.outlineVariant, 1)
@@ -193,15 +196,24 @@ CsDialog {
 
                             Item {
                                 width: parent.width
-                                height: downloadRow.implicitHeight + Tokens.padding.medium * 2
+                                height: downloadRow.implicitHeight + Tokens.padding.large + Tokens.padding.largeIncreased
+
+                                CsIcon {
+                                    id: downloadIcon
+
+                                    x: Tokens.padding.largeIncreased
+                                    y: (parent.height - height) / 2
+                                    text: "download"
+                                    color: root.palette.colours.onSurfaceVariant
+                                }
 
                                 Column {
                                     id: downloadRow
 
-                                    x: Tokens.padding.medium
-                                    y: Tokens.padding.medium
-                                    width: parent.width - Tokens.padding.medium * 2
-                                    spacing: Tokens.spacing.small
+                                    x: downloadIcon.x + downloadIcon.width + Tokens.spacing.medium
+                                    y: Tokens.padding.large
+                                    width: parent.width - x - Tokens.padding.largeIncreased
+                                    spacing: Tokens.spacing.medium
 
                                     Row {
                                         width: parent.width
@@ -228,14 +240,13 @@ CsDialog {
                                         width: parent.width
                                         stops: root.limitStops
                                         value: root.downloadValue
-                                        valueText: root.limitNumber(root.downloadValue)
                                         onMoved: (value) => root.downloadValue = value
                                     }
                                 }
                             }
 
                             Rectangle {
-                                width: parent.width - Tokens.padding.medium * 2
+                                width: parent.width - Tokens.padding.largeIncreased * 2
                                 height: 1
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 color: root.palette.layer(root.palette.colours.outlineVariant, 1)
@@ -243,15 +254,24 @@ CsDialog {
 
                             Item {
                                 width: parent.width
-                                height: uploadRow.implicitHeight + Tokens.padding.medium * 2
+                                height: uploadRow.implicitHeight + Tokens.padding.large + Tokens.padding.largeIncreased
+
+                                CsIcon {
+                                    id: uploadIcon
+
+                                    x: Tokens.padding.largeIncreased
+                                    y: (parent.height - height) / 2
+                                    text: "upload"
+                                    color: root.palette.colours.onSurfaceVariant
+                                }
 
                                 Column {
                                     id: uploadRow
 
-                                    x: Tokens.padding.medium
-                                    y: Tokens.padding.medium
-                                    width: parent.width - Tokens.padding.medium * 2
-                                    spacing: Tokens.spacing.small
+                                    x: uploadIcon.x + uploadIcon.width + Tokens.spacing.medium
+                                    y: Tokens.padding.large
+                                    width: parent.width - x - Tokens.padding.largeIncreased
+                                    spacing: Tokens.spacing.medium
 
                                     Row {
                                         width: parent.width
@@ -278,7 +298,6 @@ CsDialog {
                                         width: parent.width
                                         stops: root.limitStops
                                         value: root.uploadValue
-                                        valueText: root.limitNumber(root.uploadValue)
                                         onMoved: (value) => root.uploadValue = value
                                     }
                                 }

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// MD3 Expressive slider, XS size: two 16 dp track segments with 8 dp corners
-// split by a 6 dp gap around the 4 × 44 dp pill handle, and a value indicator
-// shown above the handle while dragging. The value grows exponentially between
-// neighbouring scale stops, which carry no marks: the slider is continuous.
-// Only the filled part animates (from empty when replay() runs), so the track's
-// ends never move.
-// Reference: m3.material.io/components/sliders/specs
+// MD3 Expressive slider drawn like Caelestia's Audio page: a 24 dp bar with
+// 8 dp outer corners and 2 dp corners at the handle, a 4 dp pill handle that
+// grows on press, and a dot closing the unfilled end. The value grows
+// exponentially between neighbouring stops; the stops carry no marks.
+// Only the fill animates (from empty when replay() runs), so the bar's ends
+// never move.
+// Reference: caelestia-shell components/controls/StyledSlider.qml
 
 import QtQuick
 import Caelestia.Config
@@ -16,39 +16,41 @@ Item {
 
     readonly property var palette: Colours
     readonly property bool ready: root.palette.ready
-    readonly property real trackHeight: Tokens.padding.large
-    readonly property real trackShape: Tokens.padding.small
-    readonly property real handleWidth: Tokens.padding.extraSmall
-    readonly property real handleHeight: Tokens.padding.extraLarge + Tokens.padding.large
-    // The track parts stop short of the handle: 6 dp on each side.
-    readonly property real gap: Tokens.padding.extraSmall + Tokens.padding.extraSmall / 2
-    // The handle keeps clear of the rounded ends.
-    readonly property real inset: Tokens.padding.large
-    readonly property real trackWidth: Math.max(0, root.width - root.inset * 2)
+    readonly property real barHeight: Tokens.padding.medium * 2
+    readonly property real barShape: Tokens.rounding.small
+    // One small spacing step separates the handle from both bar segments.
+    readonly property real gap: Tokens.spacing.extraSmall
+    readonly property real handleWidth: Tokens.spacing.extraSmall
+    // The handle stands 3x the bar and flattens as the bar thickens, as in the
+    // reference: 1.65x rest and 2x pressed at 24 dp.
+    readonly property real handleT: Math.max(0, Math.min(1, (root.barHeight - 12) / 16))
+    readonly property real handleRest: root.barHeight * (3 - 1.8 * root.handleT)
+    readonly property real handlePressed: root.barHeight * (3.5 - 2 * root.handleT)
+    readonly property real travel: Math.max(1, root.width - root.handleWidth - root.gap * 2)
     readonly property real fraction: root.fractionOf(root.value)
-    // The only animated value: the handle position and both track segments
+    // The only animated value: the handle position and both bar segments
     // derive from it, so a value change moves the fill alone.
     property real shownFraction: root.fraction
-    readonly property real handleX: root.inset + Math.max(0, Math.min(root.trackWidth - root.handleWidth, root.shownFraction * (root.trackWidth - root.handleWidth)))
-    readonly property real activeEnd: Math.max(root.inset, root.handleX - root.gap)
-    readonly property real inactiveStart: Math.min(root.width - root.inset, root.handleX + root.handleWidth + root.gap)
+    readonly property real handleX: root.gap + Math.max(0, Math.min(root.travel, root.shownFraction * root.travel))
+    readonly property real activeEnd: Math.max(0, root.handleX - root.gap)
+    readonly property real inactiveStart: root.handleX + root.handleWidth + root.gap
+    // The unfilled tail thins and fades as it runs out, like the reference.
+    readonly property real tailOpacity: Math.min(Math.max(0, root.width - root.inactiveStart), 12) / 12
 
     // Ascending stops; the first one may be 0 (no limit).
     property var stops: []
     property real value: 0
-    // Value shown in the bubble above the handle; numbers only, no unit.
-    property string valueText: ""
 
     signal moved(real value)
 
-    implicitHeight: root.handleHeight
+    implicitHeight: root.handleRest
 
     Behavior on shownFraction {
         id: fillBehavior
 
         NumberAnimation {
-            duration: Tokens.anim.durations.large
-            easing: Tokens.anim.standard
+            duration: Tokens.anim.durations.expressiveDefaultSpatial
+            easing: Tokens.anim.expressiveDefaultSpatial
         }
     }
 
@@ -89,11 +91,12 @@ Item {
     Rectangle {
         id: activeTrack
 
-        x: root.inset
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(0, root.activeEnd - root.inset)
-        height: root.trackHeight
-        radius: root.trackShape
+        width: root.activeEnd
+        height: root.barHeight
+        radius: root.barShape
+        topRightRadius: Tokens.rounding.extraSmall / 2
+        bottomRightRadius: Tokens.rounding.extraSmall / 2
         color: root.ready ? root.palette.colours.primary : "transparent"
     }
 
@@ -102,10 +105,25 @@ Item {
 
         x: root.inactiveStart
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(0, root.width - root.inset - x)
-        height: root.trackHeight
-        radius: root.trackShape
+        width: Math.max(0, root.width - root.inactiveStart)
+        height: root.barHeight * Math.min(root.tailOpacity * 2, 1)
+        opacity: root.tailOpacity
+        radius: root.barShape
+        topLeftRadius: Tokens.rounding.extraSmall / 2
+        bottomLeftRadius: Tokens.rounding.extraSmall / 2
         color: root.ready ? root.palette.colours.secondaryContainer : "transparent"
+    }
+
+    Rectangle {
+        id: tailDot
+
+        x: root.width - root.gap * 2 * root.tailOpacity
+        anchors.verticalCenter: parent.verticalCenter
+        width: root.gap * root.tailOpacity
+        height: width
+        opacity: root.tailOpacity
+        radius: Tokens.rounding.full
+        color: root.ready ? root.palette.colours.primary : "transparent"
     }
 
     Rectangle {
@@ -114,58 +132,62 @@ Item {
         x: root.handleX
         anchors.verticalCenter: parent.verticalCenter
         width: root.handleWidth
-        height: root.handleHeight
+        height: dragArea.pressed ? root.handlePressed : root.handleRest
         radius: Tokens.rounding.full
         color: root.ready ? root.palette.colours.primary : "transparent"
-    }
 
-    Rectangle {
-        id: indicator
-
-        readonly property real bubbleWidth: Math.max(Tokens.padding.extraExtraLarge - Tokens.padding.extraSmall, indicatorText.implicitWidth + Tokens.padding.large * 2)
-
-        x: Math.max(0, Math.min(parent.width - width, root.handleX + root.handleWidth / 2 - width / 2))
-        y: -height - Tokens.padding.extraSmall
-        width: indicator.bubbleWidth
-        height: root.handleHeight
-        radius: Tokens.rounding.full
-        color: root.ready ? root.palette.colours.inverseSurface : "transparent"
-        opacity: dragArea.pressed ? 1 : 0
-        visible: opacity > 0
-
-        Behavior on opacity {
+        Behavior on height {
             NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastEffects
+                duration: Tokens.anim.durations.expressiveFastSpatial
+                easing: Tokens.anim.expressiveFastSpatial
             }
-        }
-
-        Text {
-            id: indicatorText
-
-            anchors.centerIn: parent
-            text: root.valueText
-            color: root.palette.colours.inverseOnSurface
-            font: Tokens.font.label.medium
         }
     }
 
     MouseArea {
         id: dragArea
 
+        property real pressStartX
+        property real pressStartPos
+        property real dragMovement
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: root.handleHeight
+        height: root.handlePressed
         cursorShape: Qt.PointingHandCursor
         preventStealing: true
+
+        function fractionAt(x) {
+            return Math.max(0, Math.min(1, (x - root.gap - root.handleWidth / 2) / root.travel));
+        }
+
+        // Dragging moves the handle relative to the press point, a plain click
+        // lands it under the pointer, both as on the Audio page.
         onPressed: (mouse) => {
             fillBehavior.enabled = false;
-            root.moved(root.valueAt((mouse.x - root.inset - root.handleWidth / 2) / Math.max(1, root.trackWidth - root.handleWidth)));
+            pressStartX = mouse.x;
+            pressStartPos = root.shownFraction;
+            dragMovement = 0;
         }
-        onReleased: fillBehavior.enabled = true
         onPositionChanged: (mouse) => {
-            if (pressed)
-                root.moved(root.valueAt((mouse.x - root.inset - root.handleWidth / 2) / Math.max(1, root.trackWidth - root.handleWidth)));
+            if (!pressed)
+                return;
+            dragMovement = (mouse.x - pressStartX) / root.travel;
+            root.moved(root.valueAt(pressStartPos + dragMovement));
+        }
+        onReleased: (mouse) => {
+            root.moved(root.valueAt(dragMovement === 0 ? fractionAt(mouse.x) : pressStartPos + dragMovement));
+            dragMovement = 0;
+            fillBehavior.enabled = true;
+        }
+        // One scale step per notch, like the volume step on the Audio page.
+        onWheel: (wheel) => {
+            const step = root.stops.length > 1 ? 1 / (root.stops.length - 1) : 0;
+            if (step === 0)
+                return;
+            root.moved(root.valueAt(root.fraction + (wheel.angleDelta.y > 0 ? step : -step)));
+            wheel.accepted = true;
         }
     }
 }
