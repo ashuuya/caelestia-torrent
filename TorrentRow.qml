@@ -295,7 +295,9 @@ Rectangle {
                 easing: Tokens.anim.expressiveFastEffects
             }
         }
-        wavy: !root.paused && root.progress < 1 && root.dlspeed > 0
-        downloading: root.dlspeed > 0
+        // State, not live speed: resuming morphs the line back to a wave
+        // immediately instead of waiting for the first speed sample.
+        wavy: !root.paused && root.progress < 1 && root.state !== "error" && root.state !== "missingFiles"
+        downloading: root.progress < 1
     }
 }

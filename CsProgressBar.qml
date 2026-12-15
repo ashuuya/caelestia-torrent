@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// MD3 determinate linear progress indicator: a constant 4 dp active indicator
-// that fills from 0 % to 100 %, 4 dp track after a 4 dp gap, and a stop
-// indicator at the end. The shape never changes with the transfer.
-// Reference: m3.material.io/components/progress-indicators/specs
+// MD3 Expressive determinate linear progress indicator: a constant 4 dp
+// active indicator that fills from 0 % to 100 %; its amplitude morphs between
+// flat and wave with the transfer state.
+// Reference: m3.material.io/components/progress-indicators/specs and
+// Caelestia's StyledProgressBar.
 
 import QtQuick
 import Caelestia.Components
@@ -16,8 +17,6 @@ Item {
     readonly property bool ready: root.palette.ready
     readonly property real clamped: Math.max(0, Math.min(1, root.value))
     readonly property real lineWidth: Tokens.padding.extraSmall
-    readonly property real gap: Tokens.spacing.extraSmall
-    readonly property real activeWidth: root.clamped * root.width
 
     property real value: 0
     property bool wavy: false
@@ -42,7 +41,9 @@ Item {
         fullLength: root.width
         value: root.clamped
         visible: root.clamped > 0
-        amplitudeMultiplier: root.wavy ? 0.5 : 0
+        // A fresh torrent has no line to morph from until progress appears;
+        // once it does, the wave grows at the same moment.
+        amplitudeMultiplier: root.wavy && root.clamped > 0 ? 0.5 : 0
         color: root.ready ? root.palette.colours.primary : "transparent"
 
         Behavior on value {
@@ -54,14 +55,14 @@ Item {
 
         Behavior on amplitudeMultiplier {
             NumberAnimation {
-                // Slow enough that finishing a download does not snap the wave flat.
-                duration: Tokens.anim.durations.expressiveSlowEffects
-                easing: Tokens.anim.expressiveFastEffects
+                duration: Tokens.anim.durations.expressiveDefaultEffects
+                easing: Tokens.anim.expressiveDefaultEffects
             }
         }
 
         NumberAnimation on waveProgress {
-            running: root.wavy || wave.amplitudeMultiplier > 0.01
+            running: true
+            paused: wave.amplitudeMultiplier === 0
             from: 0
             to: 1
             duration: 1000
