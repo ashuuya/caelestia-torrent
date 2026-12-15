@@ -19,6 +19,7 @@ var strings = {
     "filter.all": "All",
     "filter.downloading": "Downloading",
     "filter.completed": "Completed",
+    "filter.broken": "Errors",
 
     "main.search": "Search",
     "main.loadingTorrents": "Loading torrents…",

@@ -53,8 +53,9 @@ function rows(map) {
     return Object.values(map).sort((a, b) => (b.added_on || 0) - (a.added_on || 0)).map(t => Object.assign({}, t));
 }
 
-function isError(state) {
-    return state === "error" || state === "missingFiles";
+function isBroken(torrent) {
+    const state = torrent.state;
+    return (state === "error" || state === "missingFiles") && (Number(torrent.progress) || 0) < 1;
 }
 
 function filter(rows, mode, query) {
@@ -62,7 +63,9 @@ function filter(rows, mode, query) {
     return rows.filter(t => {
         if (needle !== "" && !String(t.name).toLowerCase().includes(needle))
             return false;
-        if (isError(t.state))
+        if (mode === "broken")
+            return isBroken(t);
+        if (isBroken(t))
             return mode === "all";
         if (mode === "downloading")
             return t.progress < 1;

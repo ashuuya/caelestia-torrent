@@ -19,6 +19,7 @@ var strings = {
     "filter.all": "Все",
     "filter.downloading": "Качаются",
     "filter.completed": "Завершены",
+    "filter.broken": "Ошибки",
 
     "main.search": "Поиск",
     "main.loadingTorrents": "Загрузка торрентов…",

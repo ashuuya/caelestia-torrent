@@ -27,17 +27,22 @@ FloatingWindow {
         {
             value: "all",
             text: I18n.t("filter.all"),
-            icon: "list"
+            icon: win.width >= 980 ? "list" : ""
         },
         {
             value: "downloading",
             text: I18n.t("filter.downloading"),
-            icon: "downloading"
+            icon: win.width >= 980 ? "downloading" : ""
         },
         {
             value: "completed",
             text: I18n.t("filter.completed"),
-            icon: "check_circle"
+            icon: win.width >= 980 ? "check_circle" : ""
+        },
+        {
+            value: "broken",
+            text: I18n.t("filter.broken"),
+            icon: win.width >= 980 ? "error" : ""
         }
     ]
 

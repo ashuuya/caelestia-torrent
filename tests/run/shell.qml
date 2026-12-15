@@ -81,7 +81,8 @@ ShellRoot {
 
         root.checkEqual(Maindata.filter(rows, "all", "").length, 4, "filter all");
         root.checkEqual(Maindata.filter(rows, "downloading", "").length, 1, "filter downloading excludes errors");
-        root.checkEqual(Maindata.filter(rows, "completed", "").length, 1, "filter completed excludes errors");
+        root.checkEqual(Maindata.filter(rows, "completed", "").length, 2, "filter completed excludes incomplete errors");
+        root.checkEqual(Maindata.filter(rows, "broken", "").length, 1, "filter broken keeps only incomplete errors");
         root.checkEqual(Maindata.filter(rows, "all", "alp").length, 1, "search is case-insensitive");
 
         const removed = Maindata.apply(map, { torrents_removed: ["aaa"], torrents: {} });
