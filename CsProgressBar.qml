@@ -55,7 +55,7 @@ Item {
 
         Behavior on amplitudeMultiplier {
             NumberAnimation {
-                duration: Tokens.anim.durations.expressiveSlowEffects + 50
+                duration: Tokens.anim.durations.expressiveSlowEffects + 200
                 easing: Tokens.anim.expressiveSlowEffects
             }
         }
