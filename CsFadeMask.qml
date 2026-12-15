@@ -13,7 +13,7 @@ MultiEffect {
     property real bottomOpacity: 1
     property real fadeAmount: 0.2
 
-    maskEnabled: root.topOpacity < 1 || root.bottomOpacity < 1
+    maskEnabled: true
     maskSpreadAtMin: 1
     maskThresholdMin: 0.5
     maskSource: mask

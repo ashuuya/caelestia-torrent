@@ -11,13 +11,14 @@ Flickable {
     id: root
 
     property real fadeAmount: 0.2
+    property bool doneFakeFlick
 
     property real topFadeOpacity: root.fadeShouldBeActive(true) ? 0 : 1
     property real bottomFadeOpacity: root.fadeShouldBeActive(false) ? 0 : 1
 
     function fadeShouldBeActive(isStart: bool): bool {
         // When content is smaller than the flickable, hide the fade while rebounding.
-        if (contentHeight + topMargin + bottomMargin < height && rebound !== null && rebound.running && (isStart ? verticalOvershoot > 0 : verticalOvershoot < 0))
+        if (contentHeight + topMargin + bottomMargin < height && rebound.running && (isStart ? verticalOvershoot > 0 : verticalOvershoot < 0))
             return false;
 
         if (isStart)
@@ -25,9 +26,31 @@ Flickable {
         return visibleArea.yPosition + visibleArea.heightRatio < 1;
     }
 
-    clip: true
-    boundsBehavior: Flickable.StopAtBounds
+    maximumFlickVelocity: 3000
     flickableDirection: Flickable.VerticalFlick
+
+    rebound: Transition {
+        onRunningChanged: {
+            if (!running && !root.doneFakeFlick) {
+                root.doneFakeFlick = true;
+                root.flick(1, 1);
+                root.flick(-1, -1);
+                Qt.callLater(() => root.cancelFlick());
+            }
+        }
+
+        NumberAnimation {
+            properties: "x,y"
+            duration: Tokens.anim.durations.expressiveDefaultSpatial
+            easing: Tokens.anim.expressiveDefaultSpatial
+        }
+    }
+
+    Timer {
+        running: root.doneFakeFlick
+        interval: 10
+        onTriggered: root.doneFakeFlick = false
+    }
 
     layer.enabled: true
     layer.effect: CsFadeMask {
@@ -38,15 +61,15 @@ Flickable {
 
     Behavior on topFadeOpacity {
         NumberAnimation {
-            duration: Tokens.anim.durations.expressiveFastEffects
-            easing: Tokens.anim.expressiveFastEffects
+            duration: Tokens.anim.durations.expressiveSlowEffects
+            easing: Tokens.anim.expressiveSlowEffects
         }
     }
 
     Behavior on bottomFadeOpacity {
         NumberAnimation {
-            duration: Tokens.anim.durations.expressiveFastEffects
-            easing: Tokens.anim.expressiveFastEffects
+            duration: Tokens.anim.durations.expressiveSlowEffects
+            easing: Tokens.anim.expressiveSlowEffects
         }
     }
 }
