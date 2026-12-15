@@ -3,7 +3,6 @@
 // Details of the selected torrent: properties, speeds and files.
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Caelestia.Config
 import "js/Format.js" as Format
@@ -131,48 +130,12 @@ Rectangle {
             height: Tokens.padding.small
         }
 
-        Flickable {
+        CsFadeFlickable {
             id: detailScroll
 
             width: parent.width
             height: parent.height - y - Tokens.spacing.medium
             contentHeight: details.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            flickableDirection: Flickable.VerticalFlick
-
-            // Same fading edges as the torrent list.
-            readonly property bool canScroll: contentHeight > height + 1
-            readonly property real fadeRatio: Math.min(0.5, Tokens.padding.extraExtraLarge / Math.max(1, height))
-            readonly property real topFade: canScroll && contentY > 1 ? fadeRatio : 0
-            readonly property real bottomFade: canScroll && contentY < contentHeight - height - 1 ? fadeRatio : 0
-            readonly property real topEdge: Math.max(0.0001, topFade)
-            readonly property real bottomEdge: 1 - Math.max(0.0001, bottomFade)
-
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                maskEnabled: detailScroll.canScroll
-                maskSpreadAtMin: 1
-                maskThresholdMin: 0.5
-                maskSource: detailMask
-
-                Rectangle {
-                    id: detailMask
-
-                    anchors.fill: parent
-                    visible: false
-                    layer.enabled: true
-
-                    gradient: Gradient {
-                        orientation: Gradient.Vertical
-
-                        GradientStop { position: 0; color: Qt.rgba(0, 0, 0, detailScroll.topFade > 0 ? 0 : 1) }
-                        GradientStop { position: detailScroll.topEdge; color: Qt.rgba(0, 0, 0, 1) }
-                        GradientStop { position: detailScroll.bottomEdge; color: Qt.rgba(0, 0, 0, 1) }
-                        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, detailScroll.bottomFade > 0 ? 0 : 1) }
-                    }
-                }
-            }
 
             Column {
                 id: details

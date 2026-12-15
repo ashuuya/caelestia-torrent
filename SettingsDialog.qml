@@ -5,7 +5,6 @@
 
 import QtQuick
 import QtQuick.Dialogs
-import QtQuick.Effects
 import Caelestia.Config
 import "js/Format.js" as Format
 import "i18n"
@@ -75,7 +74,7 @@ CsDialog {
         width: parent.width
         spacing: Tokens.spacing.large
 
-        Flickable {
+        CsFadeFlickable {
             id: scroll
 
             width: parent.width
@@ -83,43 +82,6 @@ CsDialog {
             // pushing the dialog past a short window.
             height: Math.min(content.implicitHeight, Math.max(0, root.height - Tokens.padding.extraLarge * 7))
             contentHeight: content.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            flickableDirection: Flickable.VerticalFlick
-
-            // Same edge fade as the detail panel: the list ends softly instead
-            // of cutting a row when the window is short.
-            readonly property bool canScroll: contentHeight > height + 1
-            readonly property real fadeRatio: Math.min(0.5, Tokens.padding.extraExtraLarge / Math.max(1, height))
-            readonly property real topFade: canScroll && contentY > 1 ? fadeRatio : 0
-            readonly property real bottomFade: canScroll && contentY < contentHeight - height - 1 ? fadeRatio : 0
-            readonly property real topEdge: Math.max(0.0001, topFade)
-            readonly property real bottomEdge: 1 - Math.max(0.0001, bottomFade)
-
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                maskEnabled: scroll.canScroll
-                maskSpreadAtMin: 1
-                maskThresholdMin: 0.5
-                maskSource: settingsMask
-
-                Rectangle {
-                    id: settingsMask
-
-                    anchors.fill: parent
-                    visible: false
-                    layer.enabled: true
-
-                    gradient: Gradient {
-                        orientation: Gradient.Vertical
-
-                        GradientStop { position: 0; color: Qt.rgba(0, 0, 0, scroll.topFade > 0 ? 0 : 1) }
-                        GradientStop { position: scroll.topEdge; color: Qt.rgba(0, 0, 0, 1) }
-                        GradientStop { position: scroll.bottomEdge; color: Qt.rgba(0, 0, 0, 1) }
-                        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, scroll.bottomFade > 0 ? 0 : 1) }
-                    }
-                }
-            }
 
             Column {
                 id: content
