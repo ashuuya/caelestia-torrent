@@ -716,7 +716,7 @@ QtObject {
             root._filesInFlight = false;
             if (root._awaitHash !== hash)
                 return;
-            if (files.length === 0)
+            if (!Array.isArray(files) || files.length === 0)
                 return;
             pendingTimer.stop();
             root._awaitHash = "";
@@ -773,13 +773,29 @@ QtObject {
 
     function fetchProperties(hash, callback) {
         root.request("GET", `/torrents/properties?hash=${encodeURIComponent(hash)}`, null, (status, body) => {
-            callback(status === 200 ? JSON.parse(body) : null);
+            let data = null;
+            if (status === 200) {
+                try {
+                    data = JSON.parse(body);
+                } catch (e) {
+                    console.log(`caelestia-torrent: properties parse error: ${e.message}`);
+                }
+            }
+            callback(data);
         });
     }
 
     function fetchFiles(hash, callback) {
         root.request("GET", `/torrents/files?hash=${encodeURIComponent(hash)}`, null, (status, body) => {
-            callback(status === 200 ? JSON.parse(body) : []);
+            let data = null;
+            if (status === 200) {
+                try {
+                    data = JSON.parse(body);
+                } catch (e) {
+                    console.log(`caelestia-torrent: files parse error: ${e.message}`);
+                }
+            }
+            callback(Array.isArray(data) ? data : null);
         });
     }
 

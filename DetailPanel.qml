@@ -20,6 +20,10 @@ Rectangle {
     property var torrent: null
     // File rows awaiting the filePrio response; keyed by file index.
     property var pendingFiles: ({})
+    property bool _propsInFlight: false
+    property bool _filesInFlight: false
+    property int _propsSeq: 0
+    property int _filesSeq: 0
 
     radius: Tokens.rounding.large
     color: "transparent"
@@ -38,21 +42,43 @@ Rectangle {
         if (root.hash === "" || !root.engine.running)
             return;
         root.torrent = root.engine.torrentByHash(root.hash);
-        root.engine.fetchProperties(root.hash, p => {
-            if (p)
-                root.props = p;
-        });
-        root.engine.fetchFiles(root.hash, f => {
-            if (!Array.isArray(f))
-                return;
-            root.files = f;
-            // Fresh priorities arrived: pending rows have their answer.
-            if (Object.keys(root.pendingFiles).length > 0)
-                root.pendingFiles = {};
-        });
+        if (!root._propsInFlight) {
+            root._propsInFlight = true;
+            const hash = root.hash;
+            const seq = root._propsSeq;
+            root.engine.fetchProperties(hash, p => {
+                if (root.hash !== hash || root._propsSeq !== seq)
+                    return;
+                root._propsInFlight = false;
+                if (p)
+                    root.props = p;
+            });
+        }
+        if (!root._filesInFlight) {
+            root._filesInFlight = true;
+            const hash = root.hash;
+            const seq = root._filesSeq;
+            root.engine.fetchFiles(hash, f => {
+                if (root.hash !== hash || root._filesSeq !== seq)
+                    return;
+                root._filesInFlight = false;
+                if (!Array.isArray(f))
+                    return;
+                root.files = f;
+                // Fresh priorities arrived: pending rows have their answer.
+                if (Object.keys(root.pendingFiles).length > 0)
+                    root.pendingFiles = {};
+            });
+        }
     }
 
-    onHashChanged: root.refresh()
+    onHashChanged: {
+        root._propsSeq++;
+        root._filesSeq++;
+        root._propsInFlight = false;
+        root._filesInFlight = false;
+        root.refresh();
+    }
 
     Timer {
         interval: 3000
@@ -382,25 +408,25 @@ Rectangle {
                                     anchors.rightMargin: Tokens.padding.medium
                                     spacing: Tokens.spacing.small
 
-    // File rows: the loader and the checkbox share one centred slot.
-    Item {
-        width: Tokens.font.icon.medium.pointSize
-        height: parent.height
+                                    // File rows: the loader and the checkbox share one centred slot.
+                                    Item {
+                                        width: Tokens.font.icon.medium.pointSize
+                                        height: parent.height
 
-        CsIcon {
-            anchors.centerIn: parent
-            visible: !fileRow.loading
-            text: fileRow.skipped ? "check_box_outline_blank" : "check_box"
-            color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
-        }
+                                        CsIcon {
+                                            anchors.centerIn: parent
+                                            visible: !fileRow.loading
+                                            text: fileRow.skipped ? "check_box_outline_blank" : "check_box"
+                                            color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                                        }
 
-        CsLoadingIndicator {
-            anchors.centerIn: parent
-            visible: fileRow.loading
-            implicitSize: Tokens.font.icon.medium.pointSize
-            color: root.palette.colours.primary
-        }
-    }
+                                        CsLoadingIndicator {
+                                            anchors.centerIn: parent
+                                            visible: fileRow.loading
+                                            implicitSize: Tokens.font.icon.medium.pointSize
+                                            color: root.palette.colours.primary
+                                        }
+                                    }
 
                                     Column {
                                         id: fileColumn
