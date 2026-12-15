@@ -38,15 +38,15 @@ Flickable {
 
     Behavior on topFadeOpacity {
         NumberAnimation {
-            duration: Tokens.anim.durations.expressiveSlowEffects
-            easing: Tokens.anim.expressiveSlowEffects
+            duration: Tokens.anim.durations.expressiveFastEffects
+            easing: Tokens.anim.expressiveFastEffects
         }
     }
 
     Behavior on bottomFadeOpacity {
         NumberAnimation {
-            duration: Tokens.anim.durations.expressiveSlowEffects
-            easing: Tokens.anim.expressiveSlowEffects
+            duration: Tokens.anim.durations.expressiveFastEffects
+            easing: Tokens.anim.expressiveFastEffects
         }
     }
 }
