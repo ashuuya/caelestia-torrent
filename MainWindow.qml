@@ -726,7 +726,7 @@ FloatingWindow {
         context: Qt.WindowShortcut
         onActivated: {
             if (filesDialog.open)
-                filesDialog.open = false;
+                filesDialog.cancel();
             else if (deleteDialog.open)
                 deleteDialog.open = false;
             else if (settingsDialog.open)
