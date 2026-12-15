@@ -62,10 +62,12 @@ ShellRoot {
         const first = Maindata.apply(map, {
             torrents: {
                 aaa: { name: "Alpha", progress: 0.2, state: "downloading", added_on: 10, size: 100 },
-                bbb: { name: "Beta", progress: 1, state: "pausedUP", added_on: 20, size: 200 }
+                bbb: { name: "Beta", progress: 1, state: "pausedUP", added_on: 20, size: 200 },
+                ccc: { name: "Broken", progress: 0.3, state: "error", added_on: 30, size: 300 },
+                ddd: { name: "Lost", progress: 1, state: "missingFiles", added_on: 40, size: 400 }
             }
         });
-        root.checkEqual(first.changed.length, 2, "full update torrent count");
+        root.checkEqual(first.changed.length, 4, "full update torrent count");
         root.checkEqual(map.aaa.name, "Alpha", "full update name");
 
         Maindata.apply(map, { torrents: { aaa: { progress: 0.5 } } });
@@ -74,18 +76,18 @@ ShellRoot {
         root.checkEqual(map.aaa.state, "downloading", "partial update keeps state");
 
         const rows = Maindata.rows(map);
-        root.checkEqual(rows.length, 2, "rows count");
-        root.checkEqual(rows[0].name, "Beta", "rows sorted by added_on desc");
+        root.checkEqual(rows.length, 4, "rows count");
+        root.checkEqual(rows[0].name, "Lost", "rows sorted by added_on desc");
 
-        root.checkEqual(Maindata.filter(rows, "all", "").length, 2, "filter all");
-        root.checkEqual(Maindata.filter(rows, "downloading", "").length, 1, "filter downloading");
-        root.checkEqual(Maindata.filter(rows, "completed", "").length, 1, "filter completed");
+        root.checkEqual(Maindata.filter(rows, "all", "").length, 4, "filter all");
+        root.checkEqual(Maindata.filter(rows, "downloading", "").length, 1, "filter downloading excludes errors");
+        root.checkEqual(Maindata.filter(rows, "completed", "").length, 1, "filter completed excludes errors");
         root.checkEqual(Maindata.filter(rows, "all", "alp").length, 1, "search is case-insensitive");
 
         const removed = Maindata.apply(map, { torrents_removed: ["aaa"], torrents: {} });
         root.checkEqual(removed.removed.length, 1, "removal reported");
         root.check(map.aaa === undefined, "removal deletes entry");
-        root.checkEqual(Maindata.rows(map).length, 1, "rows after removal");
+        root.checkEqual(Maindata.rows(map).length, 3, "rows after removal");
     }
 
     function testI18n(): void {

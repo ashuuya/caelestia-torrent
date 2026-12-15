@@ -53,11 +53,17 @@ function rows(map) {
     return Object.values(map).sort((a, b) => (b.added_on || 0) - (a.added_on || 0)).map(t => Object.assign({}, t));
 }
 
+function isError(state) {
+    return state === "error" || state === "missingFiles";
+}
+
 function filter(rows, mode, query) {
     const needle = String(query || "").toLowerCase();
     return rows.filter(t => {
         if (needle !== "" && !String(t.name).toLowerCase().includes(needle))
             return false;
+        if (isError(t.state))
+            return mode === "all";
         if (mode === "downloading")
             return t.progress < 1;
         if (mode === "completed")
