@@ -145,7 +145,7 @@ signals:
 
 // Signature is the one FreshGram and other desktop apps show: the GTK portal
 // dialog, not a toolkit-drawn substitute. Empty parent window = standalone.
-int pickTorrentFiles(const QString &title, const QString &startDir) {
+int pickPaths(const QString &title, const QString &startDir, bool directory) {
     const QString service = QStringLiteral("org.freedesktop.portal.Desktop");
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected()) {
@@ -173,7 +173,9 @@ int pickTorrentFiles(const QString &title, const QString &startDir) {
 
     QVariantMap options;
     options.insert(QStringLiteral("handle_token"), token);
-    options.insert(QStringLiteral("multiple"), true);
+    options.insert(QStringLiteral("multiple"), !directory);
+    if (directory)
+        options.insert(QStringLiteral("directory"), true);
     if (!startDir.isEmpty())
         options.insert(QStringLiteral("current_folder"), (startDir + QLatin1Char('\0')).toUtf8());
 
@@ -437,7 +439,10 @@ int main(int argc, char *argv[]) {
     // process and must not register a second menu icon.
     const int pickIndex = args.indexOf(QStringLiteral("--pick-files"));
     if (pickIndex >= 0)
-        return pickTorrentFiles(args.value(pickIndex + 1), args.value(pickIndex + 2));
+        return pickPaths(args.value(pickIndex + 1), args.value(pickIndex + 2), false);
+    const int folderIndex = args.indexOf(QStringLiteral("--pick-folder"));
+    if (folderIndex >= 0)
+        return pickPaths(args.value(folderIndex + 1), args.value(folderIndex + 2), true);
 
     const QString serviceName = QStringLiteral("org.kde.StatusNotifierItem-%1-1").arg(QCoreApplication::applicationPid());
     QDBusConnection bus = QDBusConnection::sessionBus();

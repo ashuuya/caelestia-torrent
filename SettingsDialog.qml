@@ -4,7 +4,7 @@
 // 0 (no limit) and 1 MiB/s to 100 MiB/s with an exponential step between them.
 
 import QtQuick
-import QtQuick.Dialogs
+import Quickshell.Io
 import Caelestia.Config
 import "js/Format.js" as Format
 import "i18n"
@@ -57,17 +57,30 @@ CsDialog {
         root.open = false;
     }
 
-    // The directory is picked in the system folder dialog, never typed by hand.
+    // Same GTK portal window as the torrent picker; the tray helper carries
+    // the D-Bus call and prints the chosen directory.
     function chooseFolder() {
-        folderPicker.open();
+        if (folderPicker.running)
+            return;
+        folderPicker.running = true;
     }
 
-    FolderDialog {
+    Process {
         id: folderPicker
 
-        title: I18n.t("settings.downloadDir")
-        currentFolder: "file://" + (root.dirText || root.settings.savePath)
-        onAccepted: root.dirText = decodeURIComponent(selectedFolder.toString().replace("file://", ""))
+        command: [root.engine.helperBin, "--pick-folder", I18n.t("settings.downloadDir"), root.dirText || root.settings.savePath]
+        stdout: StdioCollector {
+            id: folderPickerOutput
+
+            waitForEnd: true
+        }
+        onExited: (code) => {
+            if (code !== 0)
+                return;
+            const path = folderPickerOutput.text.trim();
+            if (path !== "")
+                root.dirText = path;
+        }
     }
 
     Column {
