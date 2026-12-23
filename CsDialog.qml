@@ -16,6 +16,11 @@ Item {
     // Dialogs that carry a connected list sit on the page surface; alerts keep
     // the raised surface.
     property color cardColor: root.palette.ready ? root.palette.layer(root.palette.colours.surfaceContainerHigh, 0) : "transparent"
+    // MD3 basic dialog: up to 560 dp wide.
+    property real cardWidth: Math.min(Tokens.font.body.medium.pointSize * 40, root.width - Tokens.padding.extraLarge * 4)
+    property real cardHeight: column.implicitHeight + Tokens.padding.extraLarge * 2
+    // Let the content take the card's height instead of sizing the card.
+    property bool fillBody: false
     signal closed()
 
     visible: open
@@ -40,9 +45,8 @@ Item {
         id: card
 
         anchors.centerIn: parent
-        // MD3 basic dialog: up to 560 dp wide.
-        width: Math.min(Tokens.font.body.medium.pointSize * 40, parent.width - Tokens.padding.extraLarge * 4)
-        height: column.implicitHeight + Tokens.padding.extraLarge * 2
+        width: root.cardWidth
+        height: root.cardHeight
         radius: Tokens.rounding.extraLarge
         color: root.cardColor
 
@@ -58,6 +62,8 @@ Item {
             spacing: Tokens.spacing.medium
 
             Row {
+                id: headerRow
+
                 width: parent.width
                 spacing: Tokens.spacing.small
 
@@ -83,6 +89,7 @@ Item {
                 id: body
 
                 width: parent.width
+                height: root.fillBody ? Math.max(0, column.height - headerRow.height - column.spacing) : implicitHeight
                 spacing: Tokens.spacing.medium
             }
         }
