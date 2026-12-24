@@ -341,57 +341,66 @@ Rectangle {
                                 readonly property bool loading: fileRow.pending || fileRow.downloading
                                 readonly property bool first: index === 0
                                 readonly property bool last: index === root.files.length - 1
-                                readonly property real corner: Tokens.rounding.small
-                                readonly property real outerCorner: Tokens.rounding.large
-                                readonly property bool held: fileMouse.pressed
+                                readonly property bool hovered: fileLayer.containsMouse
+                                readonly property bool active: fileLayer.pressed
+                                readonly property real corner: Tokens.rounding.extraSmall
+                                readonly property real hoverCorner: Tokens.rounding.large
+                                readonly property real outerCorner: Tokens.rounding.extraLarge
 
                                 width: fileRows.width
                                 height: fileColumn.implicitHeight + Tokens.padding.small * 2
-                                topLeftRadius: fileRow.first || fileRow.held ? fileRow.outerCorner : fileRow.corner
-                                topRightRadius: fileRow.first || fileRow.held ? fileRow.outerCorner : fileRow.corner
-                                bottomLeftRadius: fileRow.last || fileRow.held ? fileRow.outerCorner : fileRow.corner
-                                bottomRightRadius: fileRow.last || fileRow.held ? fileRow.outerCorner : fileRow.corner
-                                color: fileRow.held ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 0) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
+                                topLeftRadius: fileRow.first ? fileRow.outerCorner : fileRow.active ? fileRow.outerCorner : fileRow.hovered ? fileRow.hoverCorner : fileRow.corner
+                                topRightRadius: fileRow.first ? fileRow.outerCorner : fileRow.active ? fileRow.outerCorner : fileRow.hovered ? fileRow.hoverCorner : fileRow.corner
+                                bottomLeftRadius: fileRow.last ? fileRow.outerCorner : fileRow.active ? fileRow.outerCorner : fileRow.hovered ? fileRow.hoverCorner : fileRow.corner
+                                bottomRightRadius: fileRow.last ? fileRow.outerCorner : fileRow.active ? fileRow.outerCorner : fileRow.hovered ? fileRow.hoverCorner : fileRow.corner
+                                color: fileRow.active ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 0) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
 
                                 Behavior on topLeftRadius {
                                     NumberAnimation {
-                                        duration: Tokens.anim.durations.expressiveFastEffects
-                                        easing: Tokens.anim.standard
+                                        duration: Tokens.anim.durations.expressiveFastSpatial
+                                        easing: Tokens.anim.expressiveFastSpatial
                                     }
                                 }
 
                                 Behavior on topRightRadius {
                                     NumberAnimation {
-                                        duration: Tokens.anim.durations.expressiveFastEffects
-                                        easing: Tokens.anim.standard
+                                        duration: Tokens.anim.durations.expressiveFastSpatial
+                                        easing: Tokens.anim.expressiveFastSpatial
                                     }
                                 }
 
                                 Behavior on bottomLeftRadius {
                                     NumberAnimation {
-                                        duration: Tokens.anim.durations.expressiveFastEffects
-                                        easing: Tokens.anim.standard
+                                        duration: Tokens.anim.durations.expressiveFastSpatial
+                                        easing: Tokens.anim.expressiveFastSpatial
                                     }
                                 }
 
                                 Behavior on bottomRightRadius {
                                     NumberAnimation {
-                                        duration: Tokens.anim.durations.expressiveFastEffects
-                                        easing: Tokens.anim.standard
+                                        duration: Tokens.anim.durations.expressiveFastSpatial
+                                        easing: Tokens.anim.expressiveFastSpatial
                                     }
                                 }
 
                                 Behavior on color {
                                     ColorAnimation {
                                         duration: Tokens.anim.durations.normal
+                                        easing: Tokens.anim.standard
                                     }
                                 }
 
-                                MouseArea {
-                                    id: fileMouse
+                                CsStateLayer {
+                                    id: fileLayer
 
                                     anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
+                                    shapeMorph: true
+                                    radius: fileRow.corner
+                                    topLeftRadius: fileRow.topLeftRadius
+                                    topRightRadius: fileRow.topRightRadius
+                                    bottomLeftRadius: fileRow.bottomLeftRadius
+                                    bottomRightRadius: fileRow.bottomRightRadius
+                                    color: root.palette.colours.onSurface
                                     onClicked: {
                                         if (fileRow.pending)
                                             return;
@@ -414,10 +423,25 @@ Rectangle {
                                         height: parent.height
 
                                         CsIcon {
+                                            id: fileCheck
+
                                             anchors.centerIn: parent
                                             visible: !fileRow.loading
                                             text: fileRow.skipped ? "check_box_outline_blank" : "check_box"
                                             color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+
+                                            onTextChanged: checkPop.restart()
+
+                                            NumberAnimation {
+                                                id: checkPop
+
+                                                target: fileCheck
+                                                property: "scale"
+                                                from: 0.8
+                                                to: 1
+                                                duration: Tokens.anim.durations.expressiveFastSpatial
+                                                easing: Tokens.anim.expressiveFastSpatial
+                                            }
                                         }
 
                                         CsLoadingIndicator {
