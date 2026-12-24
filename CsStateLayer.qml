@@ -20,6 +20,7 @@ MouseArea {
     property real bottomLeftRadius: root.radius
     property real bottomRightRadius: root.radius
     property bool shapeMorph: false
+    property bool interactive: true
     property real stateOpacity: containsMouse && enabled ? 0.08 : 0
 
     property real pressX: width / 2
@@ -54,8 +55,11 @@ MouseArea {
 
     anchors.fill: parent
     hoverEnabled: true
-    cursorShape: enabled ? Qt.PointingHandCursor : undefined
-    onPressed: e => root.press(e.x, e.y)
+    cursorShape: enabled && interactive ? Qt.PointingHandCursor : undefined
+    onPressed: e => {
+        if (root.interactive)
+            root.press(e.x, e.y);
+    }
 
     onPressedChanged: {
         if (!pressed && !rippleAnim.running && circle.opacity > 0)

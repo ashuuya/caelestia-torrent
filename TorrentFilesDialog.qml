@@ -67,8 +67,11 @@ CsDialog {
         root.selectedCount = list.length;
         for (const key in root.nodes) {
             const node = root.nodes[key];
-            if (node.kind === "folder")
+            if (node.kind === "folder") {
                 root.folderCounts[key] = node.fileIds.length;
+                // On open only the first nesting level is unfolded.
+                root.expandedMap[key] = node.ancestors.length === 0;
+            }
         }
         root.checkRevision++;
 
@@ -153,7 +156,7 @@ CsDialog {
     function isExpanded(node) {
         // Read the revision so bindings track the in-place map update.
         const revision = root.expandedRevision;
-        return revision >= 0 && root.expandedMap[node.key] !== false;
+        return revision >= 0 && root.expandedMap[node.key] === true;
     }
 
     function collectVisible(list, out) {
@@ -375,6 +378,13 @@ CsDialog {
                     duration: Tokens.anim.durations.expressiveFastEffects
                     easing: Tokens.anim.standard
                 }
+                NumberAnimation {
+                    property: "scale"
+                    from: 0.96
+                    to: 1
+                    duration: Tokens.anim.durations.expressiveDefaultSpatial
+                    easing: Tokens.anim.expressiveDefaultSpatial
+                }
             }
 
             displaced: Transition {
@@ -447,59 +457,46 @@ CsDialog {
                 readonly property bool focused: listView.activeFocus && listView.currentIndex === row.index
                 readonly property real indent: row.nodeDepth * Tokens.padding.large
                 readonly property real checkSize: Math.max(Tokens.padding.large * 3, Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2)
+                readonly property bool emphasized: row.focused || rowLayer.containsMouse || checkLayer.containsMouse || (row.isFolder && rowLayer.pressed)
+                property real rowRadius: row.emphasized ? Tokens.rounding.extraLarge : row.index === 0 || row.index === visibleModel.count - 1 ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
 
                 width: listView.width
                 height: Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2
+                transformOrigin: Item.Center
 
-                Rectangle {
-                    visible: !row.isFolder
-                    anchors.fill: parent
-                    radius: fileHover.containsMouse ? Tokens.rounding.large : Tokens.rounding.small
-                    color: root.palette.layer(root.palette.colours.surfaceContainerHigh, 1)
-                    opacity: fileHover.containsMouse ? 1 : 0
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Tokens.anim.durations.normal
-                            easing: Tokens.anim.standard
-                        }
-                    }
-
-                    Behavior on radius {
-                        NumberAnimation {
-                            duration: Tokens.anim.durations.expressiveFastEffects
-                            easing: Tokens.anim.expressiveFastSpatial
-                        }
+                Behavior on rowRadius {
+                    NumberAnimation {
+                        duration: Tokens.anim.durations.expressiveFastSpatial
+                        easing: Tokens.anim.expressiveFastSpatial
                     }
                 }
 
-                MouseArea {
-                    id: fileHover
+                // Segmented MD3 Expressive row: a visible rounded container in
+                // rest, morphing to a deep pill on hover, press and focus.
+                Rectangle {
+                    id: rowSurface
 
                     anchors.fill: parent
-                    enabled: !row.isFolder
-                    hoverEnabled: true
+                    radius: row.rowRadius
+                    color: root.palette.layer(root.palette.colours.surfaceContainerHighest, 0)
                 }
 
                 CsStateLayer {
                     id: rowLayer
 
-                    visible: row.isFolder
-                    enabled: row.isFolder
                     anchors.fill: parent
-                    radius: pressed ? Tokens.rounding.large : Tokens.rounding.small
+                    // Files are not activated by the row itself; only the
+                    // hover tint belongs to them.
+                    interactive: row.isFolder
+                    shapeMorph: row.isFolder
+                    radius: row.rowRadius
                     color: root.palette.colours.onSurface
                     onClicked: {
+                        if (!row.isFolder)
+                            return;
                         listView.forceActiveFocus();
                         listView.currentIndex = row.index;
                         root.toggleExpanded(row.nodeKey, row.index);
-                    }
-
-                    Behavior on radius {
-                        NumberAnimation {
-                            duration: Tokens.anim.durations.expressiveFastEffects
-                            easing: Tokens.anim.expressiveFastSpatial
-                        }
                     }
                 }
 
@@ -512,8 +509,11 @@ CsDialog {
                     height: row.checkSize
 
                     CsStateLayer {
+                        id: checkLayer
+
                         anchors.fill: parent
                         radius: Tokens.rounding.full
+                        shapeMorph: true
                         color: row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
                         onClicked: {
                             listView.forceActiveFocus();
@@ -523,9 +523,24 @@ CsDialog {
                     }
 
                     CsIcon {
+                        id: checkIcon
+
                         anchors.centerIn: parent
                         text: row.checkState === "all" ? "check_box" : row.checkState === "partial" ? "indeterminate_check_box" : "check_box_outline_blank"
                         color: row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+
+                        onTextChanged: checkPop.restart()
+
+                        NumberAnimation {
+                            id: checkPop
+
+                            target: checkIcon
+                            property: "scale"
+                            from: 0.8
+                            to: 1
+                            duration: Tokens.anim.durations.expressiveFastSpatial
+                            easing: Tokens.anim.expressiveFastSpatial
+                        }
 
                         Behavior on color {
                             ColorAnimation {
@@ -546,20 +561,70 @@ CsDialog {
                     anchors.verticalCenter: parent.verticalCenter
                     height: Math.max(folderIcon.implicitHeight, nameText.implicitHeight)
 
-                    CsIcon {
+                    Item {
                         id: folderIcon
 
                         visible: row.isFolder
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        text: row.expanded ? "folder_open" : "folder"
-                        color: root.palette.colours.onSurfaceVariant
+                        width: closedFolder.implicitWidth
+                        height: closedFolder.implicitHeight
                         opacity: row.checkState === "none" ? 0.65 : 1
 
                         Behavior on opacity {
                             NumberAnimation {
                                 duration: Tokens.anim.durations.expressiveFastEffects
                                 easing: Tokens.anim.standard
+                            }
+                        }
+
+                        CsIcon {
+                            id: closedFolder
+
+                            anchors.centerIn: parent
+                            text: "folder"
+                            color: root.palette.colours.onSurfaceVariant
+                            opacity: row.expanded ? 0 : 1
+                            scale: row.expanded ? 0.8 : 1
+                            transformOrigin: Item.Center
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Tokens.anim.durations.expressiveFastEffects
+                                    easing: Tokens.anim.standard
+                                }
+                            }
+
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: Tokens.anim.durations.expressiveFastSpatial
+                                    easing: Tokens.anim.expressiveFastSpatial
+                                }
+                            }
+                        }
+
+                        CsIcon {
+                            id: openFolder
+
+                            anchors.centerIn: parent
+                            text: "folder_open"
+                            color: root.palette.colours.onSurfaceVariant
+                            opacity: row.expanded ? 1 : 0
+                            scale: row.expanded ? 1 : 0.8
+                            transformOrigin: Item.Center
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Tokens.anim.durations.expressiveFastEffects
+                                    easing: Tokens.anim.standard
+                                }
+                            }
+
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: Tokens.anim.durations.expressiveFastSpatial
+                                    easing: Tokens.anim.expressiveFastSpatial
+                                }
                             }
                         }
                     }
@@ -605,13 +670,21 @@ CsDialog {
                 }
 
                 Rectangle {
-                    visible: row.focused
+                    visible: opacity > 0
+                    opacity: row.focused ? 1 : 0
                     anchors.fill: parent
-                    radius: Tokens.rounding.small
+                    radius: row.rowRadius
                     color: "transparent"
                     border.color: root.palette.colours.primary
                     border.width: Tokens.padding.extraSmall / 2
                     z: 10
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Tokens.anim.durations.normal
+                            easing: Tokens.anim.standard
+                        }
+                    }
                 }
             }
         }
