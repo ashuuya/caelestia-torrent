@@ -65,18 +65,14 @@ WheelHandler {
         root.flick.returnToBounds();
     }
 
-    NumberAnimation {
-        id: pullAnim
-
+    property NumberAnimation pullAnim: NumberAnimation {
         target: root.flick
         property: "contentY"
         duration: Tokens.anim.durations.expressiveFastSpatial
         easing: Tokens.anim.expressiveFastSpatial
     }
 
-    Timer {
-        id: releaseTimer
-
+    property Timer releaseTimer: Timer {
         interval: 140
         onTriggered: root.release()
     }
