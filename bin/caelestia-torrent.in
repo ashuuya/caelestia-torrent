@@ -6,7 +6,9 @@ CONFIG="@CMAKE_INSTALL_PREFIX@/share/caelestia-torrent"
 TRAY="@CMAKE_INSTALL_PREFIX@/libexec/caelestia-torrent-tray"
 
 if [ "$#" -gt 0 ]; then
-    if qs -p "$CONFIG" ipc call -- caelestia-torrent show >/dev/null 2>&1; then
+    # openUrl shows the window itself, so it is not briefly visible empty.
+    if qs -p "$CONFIG" ipc call -- caelestia-torrent openUrl "$1" >/dev/null 2>&1; then
+        shift
         for url in "$@"; do
             qs -p "$CONFIG" ipc call -- caelestia-torrent openUrl "$url" >/dev/null 2>&1
         done

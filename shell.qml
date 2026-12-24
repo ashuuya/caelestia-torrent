@@ -12,7 +12,17 @@ ShellRoot {
 
     readonly property var palette: Colours
     property bool _quitting: false
-    property string _pendingUrl: ""
+    // Read at construction: the Loader below can finish before
+    // Component.onCompleted runs, and the old read there lost the URL.
+    property string _pendingUrl: Quickshell.env("CAELESTIA_TORRENT_URL") || ""
+
+    function deliverPendingUrl() {
+        if (!windowLoader.item || root._pendingUrl === "")
+            return;
+        const url = root._pendingUrl;
+        root._pendingUrl = "";
+        windowLoader.item.handleExternalUrl(url);
+    }
 
     Settings {
         id: appSettings
@@ -36,13 +46,7 @@ ShellRoot {
     Loader {
         id: windowLoader
         sourceComponent: windowComponent
-        onLoaded: {
-            if (root._pendingUrl !== "") {
-                const url = root._pendingUrl;
-                root._pendingUrl = "";
-                item.handleExternalUrl(url);
-            }
-        }
+        onLoaded: root.deliverPendingUrl()
     }
 
     Component {
@@ -132,8 +136,6 @@ ShellRoot {
 
     Component.onCompleted: {
         engineBackend.init();
-        const url = Quickshell.env("CAELESTIA_TORRENT_URL");
-        if (url)
-            root._pendingUrl = url;
+        root.deliverPendingUrl();
     }
 }
