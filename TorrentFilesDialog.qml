@@ -457,13 +457,14 @@ CsDialog {
                 readonly property bool focused: listView.activeFocus && listView.currentIndex === row.index
                 readonly property real indent: row.nodeDepth * Tokens.padding.large
                 readonly property real checkSize: Math.max(Tokens.padding.large * 3, Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2)
-                readonly property bool emphasized: row.focused || rowLayer.containsMouse || checkLayer.containsMouse || (row.isFolder && rowLayer.pressed)
-                // Connected list: outer corners of the group are deep, inner
-                // corners tight; the active row becomes a full pill.
-                property real topLeftRadius: row.index === 0 || row.emphasized ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-                property real topRightRadius: row.index === 0 || row.emphasized ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-                property real bottomLeftRadius: row.index === visibleModel.count - 1 || row.emphasized ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
-                property real bottomRightRadius: row.index === visibleModel.count - 1 || row.emphasized ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                readonly property bool hovered: rowLayer.containsMouse || checkLayer.containsMouse
+                readonly property bool active: row.focused || (row.isFolder && rowLayer.pressed)
+                // Connected list: outer corners of the group stay deep; hover
+                // is an intermediate morph and the active row is a full pill.
+                property real topLeftRadius: row.index === 0 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
+                property real topRightRadius: row.index === 0 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
+                property real bottomLeftRadius: row.index === visibleModel.count - 1 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
+                property real bottomRightRadius: row.index === visibleModel.count - 1 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
 
                 width: listView.width
                 height: Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2
