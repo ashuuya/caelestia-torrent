@@ -1,6 +1,6 @@
 # Maintainer: ashuuya
 pkgname=caelestia-torrent
-pkgver=0.19.7
+pkgver=0.19.8
 pkgrel=1
 pkgdesc="Torrent client with a Caelestia-style interface, powered by qbittorrent-nox"
 arch=('x86_64')

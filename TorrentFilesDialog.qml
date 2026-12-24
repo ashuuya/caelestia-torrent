@@ -36,6 +36,8 @@ CsDialog {
     cardWidth: Math.max(800, root.width * 0.8)
     cardHeight: Math.max(500, root.height * 0.8)
     fillBody: true
+    // Nexus dialogs with a selection list sit on surfaceContainerHighest.
+    cardColor: root.palette.layer(root.palette.colours.surfaceContainerHighest, 0)
 
     // files === null: the torrent is added, the list is not known yet.
     function load(h, name, list) {
@@ -298,8 +300,9 @@ CsDialog {
             Layout.fillHeight: true
             model: visibleModel
             spacing: Tokens.spacing.extraSmall / 2
+            topMargin: Tokens.padding.large
+            bottomMargin: Tokens.padding.large
             clip: true
-            boundsBehavior: Flickable.StopAtBounds
             focus: root.open && !root.loading
             activeFocusOnTab: root.open && !root.loading
             // Recycled delegates can keep an in-flight displaced animation
@@ -393,6 +396,7 @@ CsDialog {
                 readonly property bool expanded: row.node ? root.isExpanded(row.node) : false
                 readonly property string checkState: root.checkState(row.nodeKey)
                 readonly property bool focused: listView.activeFocus && listView.currentIndex === row.index
+                readonly property bool selected: row.checkState === "all"
                 readonly property real indent: row.nodeDepth * Tokens.padding.large
                 readonly property real checkSize: Math.max(Tokens.padding.large * 3, Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2)
                 readonly property bool hovered: rowLayer.containsMouse || checkLayer.containsMouse
@@ -446,7 +450,7 @@ CsDialog {
                     topRightRadius: row.topRightRadius
                     bottomLeftRadius: row.bottomLeftRadius
                     bottomRightRadius: row.bottomRightRadius
-                    color: row.focused ? root.palette.layer(root.palette.colours.secondaryContainer, 0) : root.palette.layer(root.palette.colours.surfaceContainerHighest, 0)
+                    color: row.selected ? root.palette.layer(root.palette.colours.tertiaryContainer, 0) : row.focused ? root.palette.layer(root.palette.colours.secondaryContainer, 0) : "transparent"
 
                     Behavior on color {
                         ColorAnimation {
@@ -469,7 +473,7 @@ CsDialog {
                     topRightRadius: row.topRightRadius
                     bottomLeftRadius: row.bottomLeftRadius
                     bottomRightRadius: row.bottomRightRadius
-                    color: root.palette.colours.onSurface
+                    color: row.selected ? root.palette.colours.onTertiaryContainer : row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurface
                     onClicked: {
                         if (!row.isFolder)
                             return;
@@ -493,7 +497,7 @@ CsDialog {
                         anchors.fill: parent
                         radius: Tokens.rounding.full
                         shapeMorph: true
-                        color: row.focused ? root.palette.colours.onSecondaryContainer : row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                        color: row.selected ? root.palette.colours.onTertiaryContainer : row.focused ? root.palette.colours.onSecondaryContainer : row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
                         onClicked: {
                             listView.forceActiveFocus();
                             listView.currentIndex = row.index;
@@ -506,7 +510,7 @@ CsDialog {
 
                         anchors.centerIn: parent
                         text: row.checkState === "all" ? "check_box" : row.checkState === "partial" ? "indeterminate_check_box" : "check_box_outline_blank"
-                        color: row.focused ? root.palette.colours.onSecondaryContainer : row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                        color: row.selected ? root.palette.colours.onTertiaryContainer : row.focused ? root.palette.colours.onSecondaryContainer : row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
 
                         onTextChanged: checkPop.restart()
 
@@ -562,7 +566,7 @@ CsDialog {
 
                             anchors.centerIn: parent
                             text: "folder"
-                            color: row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
+                            color: row.selected ? root.palette.colours.onTertiaryContainer : row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                             opacity: row.expanded ? 0 : 1
                             scale: row.expanded ? 0.8 : 1
                             transformOrigin: Item.Center
@@ -587,7 +591,7 @@ CsDialog {
 
                             anchors.centerIn: parent
                             text: "folder_open"
-                            color: row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
+                            color: row.selected ? root.palette.colours.onTertiaryContainer : row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                             opacity: row.expanded ? 1 : 0
                             scale: row.expanded ? 1 : 0.8
                             transformOrigin: Item.Center
@@ -616,7 +620,7 @@ CsDialog {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.nodeLabel
-                        color: row.focused ? root.palette.colours.onSecondaryContainer : row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.onSurface
+                        color: row.selected ? root.palette.colours.onTertiaryContainer : row.focused ? root.palette.colours.onSecondaryContainer : row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.onSurface
                         font: row.isFolder ? Tokens.font.label.medium : Tokens.font.body.small
                         elide: Text.ElideMiddle
 
@@ -636,7 +640,7 @@ CsDialog {
                     anchors.rightMargin: Tokens.padding.medium
                     anchors.verticalCenter: parent.verticalCenter
                     text: Format.bytes(row.nodeSize)
-                    color: row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
+                    color: row.selected ? root.palette.colours.onTertiaryContainer : row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                     opacity: row.checkState === "none" ? 0.65 : 1
 
