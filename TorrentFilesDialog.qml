@@ -446,7 +446,14 @@ CsDialog {
                     topRightRadius: row.topRightRadius
                     bottomLeftRadius: row.bottomLeftRadius
                     bottomRightRadius: row.bottomRightRadius
-                    color: root.palette.layer(root.palette.colours.surfaceContainerHighest, 0)
+                    color: row.focused ? root.palette.layer(root.palette.colours.secondaryContainer, 0) : root.palette.layer(root.palette.colours.surfaceContainerHighest, 0)
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Tokens.anim.durations.expressiveFastEffects
+                            easing: Tokens.anim.standard
+                        }
+                    }
                 }
 
                 CsStateLayer {
@@ -486,7 +493,7 @@ CsDialog {
                         anchors.fill: parent
                         radius: Tokens.rounding.full
                         shapeMorph: true
-                        color: row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                        color: row.focused ? root.palette.colours.onSecondaryContainer : row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
                         onClicked: {
                             listView.forceActiveFocus();
                             listView.currentIndex = row.index;
@@ -499,7 +506,7 @@ CsDialog {
 
                         anchors.centerIn: parent
                         text: row.checkState === "all" ? "check_box" : row.checkState === "partial" ? "indeterminate_check_box" : "check_box_outline_blank"
-                        color: row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                        color: row.focused ? root.palette.colours.onSecondaryContainer : row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
 
                         onTextChanged: checkPop.restart()
 
@@ -555,7 +562,7 @@ CsDialog {
 
                             anchors.centerIn: parent
                             text: "folder"
-                            color: root.palette.colours.onSurfaceVariant
+                            color: row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                             opacity: row.expanded ? 0 : 1
                             scale: row.expanded ? 0.8 : 1
                             transformOrigin: Item.Center
@@ -580,7 +587,7 @@ CsDialog {
 
                             anchors.centerIn: parent
                             text: "folder_open"
-                            color: root.palette.colours.onSurfaceVariant
+                            color: row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                             opacity: row.expanded ? 1 : 0
                             scale: row.expanded ? 1 : 0.8
                             transformOrigin: Item.Center
@@ -609,7 +616,7 @@ CsDialog {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.nodeLabel
-                        color: row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.onSurface
+                        color: row.focused ? root.palette.colours.onSecondaryContainer : row.checkState === "none" ? root.palette.colours.onSurfaceVariant : root.palette.colours.onSurface
                         font: row.isFolder ? Tokens.font.label.medium : Tokens.font.body.small
                         elide: Text.ElideMiddle
 
@@ -629,7 +636,7 @@ CsDialog {
                     anchors.rightMargin: Tokens.padding.medium
                     anchors.verticalCenter: parent.verticalCenter
                     text: Format.bytes(row.nodeSize)
-                    color: root.palette.colours.onSurfaceVariant
+                    color: row.focused ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                     opacity: row.checkState === "none" ? 0.65 : 1
 
@@ -641,26 +648,6 @@ CsDialog {
                     }
                 }
 
-                Rectangle {
-                    visible: opacity > 0
-                    opacity: row.focused ? 1 : 0
-                    anchors.fill: parent
-                    topLeftRadius: row.topLeftRadius
-                    topRightRadius: row.topRightRadius
-                    bottomLeftRadius: row.bottomLeftRadius
-                    bottomRightRadius: row.bottomRightRadius
-                    color: "transparent"
-                    border.color: root.palette.colours.primary
-                    border.width: Tokens.padding.extraSmall / 2
-                    z: 10
-
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: Tokens.anim.durations.normal
-                            easing: Tokens.anim.standard
-                        }
-                    }
-                }
             }
         }
 

@@ -39,9 +39,13 @@ MouseArea {
         return (root.pressX - x) ** 2 + (root.pressY - y) ** 2;
     }
 
-    function clamp(r: real): real {
-        return Math.max(0, Math.min(r, width / 2, height / 2));
-    }
+    // Scale all corners together when opposite radii exceed an edge, like
+    // Rectangle does; the ripple keeps the row's per-corner silhouette.
+    readonly property real fit: Math.min(1, root.width / Math.max(1, root.topLeftRadius + root.topRightRadius), root.width / Math.max(1, root.bottomLeftRadius + root.bottomRightRadius), root.height / Math.max(1, root.topLeftRadius + root.bottomLeftRadius), root.height / Math.max(1, root.topRightRadius + root.bottomRightRadius))
+    readonly property real fitTL: Math.max(0, root.topLeftRadius) * root.fit
+    readonly property real fitTR: Math.max(0, root.topRightRadius) * root.fit
+    readonly property real fitBL: Math.max(0, root.bottomLeftRadius) * root.fit
+    readonly property real fitBR: Math.max(0, root.bottomRightRadius) * root.fit
 
     function press(x: real, y: real): void {
         root.pressX = x;
@@ -144,48 +148,48 @@ MouseArea {
                 }
             }
 
-            startX: root.clamp(root.radius)
+            startX: root.fitTL
             startY: 0
 
             PathLine {
-                x: root.width - root.clamp(root.radius)
+                x: root.width - root.fitTR
                 y: 0
             }
             PathArc {
-                relativeX: root.clamp(root.radius)
-                relativeY: root.clamp(root.radius)
-                radiusX: root.clamp(root.radius)
-                radiusY: root.clamp(root.radius)
+                relativeX: root.fitTR
+                relativeY: root.fitTR
+                radiusX: root.fitTR
+                radiusY: root.fitTR
             }
             PathLine {
                 x: root.width
-                y: root.height - root.clamp(root.radius)
+                y: root.height - root.fitBR
             }
             PathArc {
-                relativeX: -root.clamp(root.radius)
-                relativeY: root.clamp(root.radius)
-                radiusX: root.clamp(root.radius)
-                radiusY: root.clamp(root.radius)
+                relativeX: -root.fitBR
+                relativeY: root.fitBR
+                radiusX: root.fitBR
+                radiusY: root.fitBR
             }
             PathLine {
-                x: root.clamp(root.radius)
+                x: root.fitBL
                 y: root.height
             }
             PathArc {
-                relativeX: -root.clamp(root.radius)
-                relativeY: -root.clamp(root.radius)
-                radiusX: root.clamp(root.radius)
-                radiusY: root.clamp(root.radius)
+                relativeX: -root.fitBL
+                relativeY: -root.fitBL
+                radiusX: root.fitBL
+                radiusY: root.fitBL
             }
             PathLine {
                 x: 0
-                y: root.clamp(root.radius)
+                y: root.fitTL
             }
             PathArc {
-                x: root.clamp(root.radius)
+                x: root.fitTL
                 y: 0
-                radiusX: root.clamp(root.radius)
-                radiusY: root.clamp(root.radius)
+                radiusX: root.fitTL
+                radiusY: root.fitTL
             }
         }
     }
