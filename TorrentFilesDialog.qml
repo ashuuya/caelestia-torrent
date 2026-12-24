@@ -458,13 +458,39 @@ CsDialog {
                 readonly property real indent: row.nodeDepth * Tokens.padding.large
                 readonly property real checkSize: Math.max(Tokens.padding.large * 3, Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2)
                 readonly property bool emphasized: row.focused || rowLayer.containsMouse || checkLayer.containsMouse || (row.isFolder && rowLayer.pressed)
-                property real rowRadius: row.emphasized ? Tokens.rounding.extraLarge : row.index === 0 || row.index === visibleModel.count - 1 ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                // Connected list: outer corners of the group are deep, inner
+                // corners tight; the active row becomes a full pill.
+                property real topLeftRadius: row.index === 0 || row.emphasized ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                property real topRightRadius: row.index === 0 || row.emphasized ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                property real bottomLeftRadius: row.index === visibleModel.count - 1 || row.emphasized ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
+                property real bottomRightRadius: row.index === visibleModel.count - 1 || row.emphasized ? Tokens.rounding.extraLarge : Tokens.rounding.extraSmall
 
                 width: listView.width
                 height: Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2
                 transformOrigin: Item.Center
 
-                Behavior on rowRadius {
+                Behavior on topLeftRadius {
+                    NumberAnimation {
+                        duration: Tokens.anim.durations.expressiveFastSpatial
+                        easing: Tokens.anim.expressiveFastSpatial
+                    }
+                }
+
+                Behavior on topRightRadius {
+                    NumberAnimation {
+                        duration: Tokens.anim.durations.expressiveFastSpatial
+                        easing: Tokens.anim.expressiveFastSpatial
+                    }
+                }
+
+                Behavior on bottomLeftRadius {
+                    NumberAnimation {
+                        duration: Tokens.anim.durations.expressiveFastSpatial
+                        easing: Tokens.anim.expressiveFastSpatial
+                    }
+                }
+
+                Behavior on bottomRightRadius {
                     NumberAnimation {
                         duration: Tokens.anim.durations.expressiveFastSpatial
                         easing: Tokens.anim.expressiveFastSpatial
@@ -477,7 +503,10 @@ CsDialog {
                     id: rowSurface
 
                     anchors.fill: parent
-                    radius: row.rowRadius
+                    topLeftRadius: row.topLeftRadius
+                    topRightRadius: row.topRightRadius
+                    bottomLeftRadius: row.bottomLeftRadius
+                    bottomRightRadius: row.bottomRightRadius
                     color: root.palette.layer(root.palette.colours.surfaceContainerHighest, 0)
                 }
 
@@ -489,7 +518,11 @@ CsDialog {
                     // hover tint belongs to them.
                     interactive: row.isFolder
                     shapeMorph: row.isFolder
-                    radius: row.rowRadius
+                    radius: row.topLeftRadius
+                    topLeftRadius: row.topLeftRadius
+                    topRightRadius: row.topRightRadius
+                    bottomLeftRadius: row.bottomLeftRadius
+                    bottomRightRadius: row.bottomRightRadius
                     color: root.palette.colours.onSurface
                     onClicked: {
                         if (!row.isFolder)
@@ -673,7 +706,10 @@ CsDialog {
                     visible: opacity > 0
                     opacity: row.focused ? 1 : 0
                     anchors.fill: parent
-                    radius: row.rowRadius
+                    topLeftRadius: row.topLeftRadius
+                    topRightRadius: row.topRightRadius
+                    bottomLeftRadius: row.bottomLeftRadius
+                    bottomRightRadius: row.bottomRightRadius
                     color: "transparent"
                     border.color: root.palette.colours.primary
                     border.width: Tokens.padding.extraSmall / 2
