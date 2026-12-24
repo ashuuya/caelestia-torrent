@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import "js/Format.js" as Format
+import "js/FileTree.js" as FileTree
 import "i18n"
 
 Rectangle {
@@ -20,6 +21,16 @@ Rectangle {
     property var torrent: null
     // File rows awaiting the filePrio response; keyed by file index.
     property var pendingFiles: ({})
+    // File tree state mirrors the dialog; the model is only rebuilt when the
+    // torrent or its file structure changes, so 3-second refreshes keep
+    // loader delegates (and their animations) alive.
+    property var nodes: ({})
+    property var roots: []
+    property var expandedMap: ({})
+    property string _treeHash: ""
+    property int _treeCount: -1
+    property int expandedRevision: 0
+    property int filesRevision: 0
     property bool _propsInFlight: false
     property bool _filesInFlight: false
     property int _propsSeq: 0
@@ -29,13 +40,142 @@ Rectangle {
     color: "transparent"
     clip: true
 
-    function setFilePending(index, on) {
+    function setPending(ids, on) {
         const next = Object.assign({}, root.pendingFiles);
-        if (on)
-            next[index] = true;
-        else
-            delete next[index];
+        for (const id of ids) {
+            if (on)
+                next[id] = true;
+            else
+                delete next[id];
+        }
         root.pendingFiles = next;
+    }
+
+    function setFilePending(index, on) {
+        root.setPending([index], on);
+    }
+
+    function acceptFiles(f) {
+        root.files = f;
+        const count = f.length;
+        if (root.hash !== root._treeHash || count !== root._treeCount) {
+            const built = FileTree.build(f);
+            root.nodes = built.nodes;
+            root.roots = built.roots;
+            root.expandedMap = FileTree.defaultExpanded(built.nodes);
+            root._treeHash = root.hash;
+            root._treeCount = count;
+            root.expandedRevision++;
+            root.rebuildRows();
+        }
+        root.filesRevision++;
+    }
+
+    function rebuildRows() {
+        const rows = FileTree.collectVisible(root.roots, root.nodes, root.expandedMap);
+        fileTree.clear();
+        for (let i = 0; i < rows.length; i++)
+            fileTree.append(rows[i]);
+    }
+
+    function isExpanded(node) {
+        // Read the revision so bindings track the in-place map update.
+        const revision = root.expandedRevision;
+        return revision >= 0 && root.expandedMap[node.key] === true;
+    }
+
+    function toggleExpanded(key) {
+        const node = root.nodes[key];
+        if (!node || node.kind !== "folder")
+            return;
+        let index = -1;
+        for (let i = 0; i < fileTree.count; i++)
+            if (fileTree.get(i).nodeKey === key) {
+                index = i;
+                break;
+            }
+        if (index < 0)
+            return;
+        if (root.isExpanded(node)) {
+            root.expandedMap[key] = false;
+            root.expandedRevision++;
+            let end = index + 1;
+            while (end < fileTree.count) {
+                const child = root.nodes[fileTree.get(end).nodeKey];
+                if (!child || child.ancestors.indexOf(key) === -1)
+                    break;
+                end++;
+            }
+            if (end > index + 1)
+                fileTree.remove(index + 1, end - index - 1);
+        } else {
+            root.expandedMap[key] = true;
+            root.expandedRevision++;
+            const rows = FileTree.collectVisible(node.children, root.nodes, root.expandedMap);
+            for (let i = 0; i < rows.length; i++)
+                fileTree.insert(index + 1 + i, rows[i]);
+        }
+    }
+
+    function checkState(key) {
+        const revision = root.filesRevision;
+        const node = root.nodes[key];
+        if (!node || revision < 0)
+            return "none";
+        if (node.kind === "file") {
+            const f = root.files[node.fileId];
+            return f && f.priority !== 0 ? "all" : "none";
+        }
+        if (node.fileIds.length === 0)
+            return "none";
+        let selected = 0;
+        for (const id of node.fileIds) {
+            const f = root.files[id];
+            if (f && f.priority !== 0)
+                selected++;
+        }
+        if (selected === 0)
+            return "none";
+        return selected === node.fileIds.length ? "all" : "partial";
+    }
+
+    function fileLoading(id) {
+        const revision = root.filesRevision;
+        const f = root.files[id];
+        if (!f || revision < 0)
+            return false;
+        return root.pendingFiles[id] === true || (f.priority !== 0 && f.progress < 1);
+    }
+
+    function folderLoading(node) {
+        if (!node || node.kind !== "folder")
+            return false;
+        for (const id of node.fileIds)
+            if (root.fileLoading(id))
+                return true;
+        return false;
+    }
+
+    function toggleFile(index) {
+        if (root.pendingFiles[index] === true)
+            return;
+        const f = root.files[index];
+        if (!f)
+            return;
+        const target = f.priority === 0 ? 1 : 0;
+        root.setFilePending(index, true);
+        root.engine.setFilePriority(root.hash, [index], target, () => root.refresh());
+    }
+
+    function toggleFolder(key) {
+        const node = root.nodes[key];
+        if (!node || node.kind !== "folder" || node.fileIds.length === 0)
+            return;
+        if (node.fileIds.some(id => root.pendingFiles[id] === true))
+            return;
+        const target = root.checkState(key) === "all" ? 0 : 1;
+        root.setPending(node.fileIds, true);
+        root.engine.setFilePriority(root.hash, node.fileIds, target, () => root.refresh());
     }
 
     function refresh() {
@@ -64,7 +204,7 @@ Rectangle {
                 root._filesInFlight = false;
                 if (!Array.isArray(f))
                     return;
-                root.files = f;
+                root.acceptFiles(f);
                 // Fresh priorities arrived: pending rows have their answer.
                 if (Object.keys(root.pendingFiles).length > 0)
                     root.pendingFiles = {};
@@ -77,6 +217,15 @@ Rectangle {
         root._filesSeq++;
         root._propsInFlight = false;
         root._filesInFlight = false;
+        root.files = [];
+        root.nodes = {};
+        root.roots = [];
+        root.expandedMap = {};
+        root._treeHash = "";
+        root._treeCount = -1;
+        root.pendingFiles = {};
+        root.expandedRevision++;
+        root.filesRevision++;
         root.refresh();
     }
 
@@ -315,8 +464,9 @@ Rectangle {
                         font: Tokens.font.label.medium
                     }
 
-                    // Multi-select segmented list: each file is its own segment;
-                    // clicking toggles whether it is downloaded.
+                    // Multi-select segmented tree: folders and nesting match
+                    // the torrent files dialog; the loader takes the checkbox
+                    // slot while a file or anything inside a folder downloads.
                     Column {
                         id: fileRows
 
@@ -324,25 +474,39 @@ Rectangle {
                         spacing: Tokens.spacing.extraSmall / 2
                         visible: root.files.length > 0
 
+                        ListModel {
+                            id: fileTree
+                        }
+
                         Repeater {
-                            model: root.files
+                            model: fileTree
 
                             delegate: Rectangle {
                                 id: fileRow
 
-                                required property var modelData
+                                required property string nodeKey
+                                required property string nodeLabel
+                                required property string nodeKind
+                                required property int nodeDepth
+                                required property real nodeSize
+                                required property int fileId
                                 required property int index
 
-                                readonly property bool skipped: root.files[index].priority === 0
-                                readonly property bool pending: root.pendingFiles[index] === true
-                                // A checked, unfinished file is downloading: its slot
-                                // carries the loader, and a click stops it.
-                                readonly property bool downloading: !fileRow.skipped && fileRow.modelData.progress < 1
-                                readonly property bool loading: fileRow.pending || fileRow.downloading
-                                readonly property bool first: index === 0
-                                readonly property bool last: index === root.files.length - 1
-                                readonly property bool hovered: fileLayer.containsMouse
-                                readonly property bool active: fileLayer.pressed
+                                readonly property var node: root.nodes[nodeKey] || null
+                                readonly property bool isFolder: fileRow.nodeKind === "folder"
+                                readonly property bool expanded: fileRow.isFolder && fileRow.node ? root.isExpanded(fileRow.node) : false
+                                readonly property string checkState: root.checkState(fileRow.nodeKey)
+                                readonly property bool loading: fileRow.isFolder ? root.folderLoading(fileRow.node) : root.fileLoading(fileRow.fileId)
+                                readonly property bool skipped: !fileRow.isFolder && fileRow.checkState === "none"
+                                readonly property real fileProgress: {
+                                    const revision = root.filesRevision;
+                                    const f = !fileRow.isFolder && revision >= 0 ? root.files[fileRow.fileId] : null;
+                                    return f ? f.progress : 0;
+                                }
+                                readonly property bool first: fileRow.index === 0
+                                readonly property bool last: fileRow.index === fileTree.count - 1
+                                readonly property bool hovered: fileLayer.containsMouse || checkLayer.containsMouse
+                                readonly property bool active: fileLayer.pressed || checkLayer.pressed
                                 readonly property real corner: Tokens.rounding.extraSmall
                                 readonly property real hoverCorner: Tokens.rounding.large
                                 readonly property real outerCorner: Tokens.rounding.extraLarge
@@ -402,76 +566,149 @@ Rectangle {
                                     bottomRightRadius: fileRow.bottomRightRadius
                                     color: root.palette.colours.onSurface
                                     onClicked: {
-                                        if (fileRow.pending)
-                                            return;
-                                        root.setFilePending(fileRow.index, true);
-                                        root.engine.setFilePriority(root.hash, [fileRow.index], fileRow.downloading ? 0 : fileRow.skipped ? 1 : 0, () => root.refresh());
+                                        if (fileRow.isFolder)
+                                            root.toggleExpanded(fileRow.nodeKey);
+                                        else
+                                            root.toggleFile(fileRow.fileId);
                                     }
                                 }
 
-                                Row {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
+                                Item {
+                                    id: checkArea
+
+                                    x: Tokens.padding.medium + fileRow.nodeDepth * Tokens.padding.large
                                     anchors.verticalCenter: parent.verticalCenter
-                                    anchors.leftMargin: Tokens.padding.medium
-                                    anchors.rightMargin: Tokens.padding.medium
-                                    spacing: Tokens.spacing.small
+                                    width: Tokens.font.icon.medium.pointSize
+                                    height: width
 
-                                    // File rows: the loader and the checkbox share one centred slot.
-                                    Item {
-                                        width: Tokens.font.icon.medium.pointSize
-                                        height: parent.height
+                                    CsStateLayer {
+                                        id: checkLayer
 
-                                        CsIcon {
-                                            id: fileCheck
+                                        anchors.fill: parent
+                                        radius: Tokens.rounding.full
+                                        shapeMorph: true
+                                        color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                                        onClicked: {
+                                            if (fileRow.isFolder)
+                                                root.toggleFolder(fileRow.nodeKey);
+                                            else
+                                                root.toggleFile(fileRow.fileId);
+                                        }
+                                    }
 
-                                            anchors.centerIn: parent
-                                            visible: !fileRow.loading
-                                            text: fileRow.skipped ? "check_box_outline_blank" : "check_box"
-                                            color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                                    CsIcon {
+                                        id: checkIcon
 
-                                            onTextChanged: checkPop.restart()
+                                        anchors.centerIn: parent
+                                        visible: !fileRow.loading
+                                        text: fileRow.checkState === "all" ? "check_box" : fileRow.checkState === "partial" ? "indeterminate_check_box" : "check_box_outline_blank"
+                                        color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
 
+                                        onTextChanged: checkPop.restart()
+
+                                        NumberAnimation {
+                                            id: checkPop
+
+                                            target: checkIcon
+                                            property: "scale"
+                                            from: 0.8
+                                            to: 1
+                                            duration: Tokens.anim.durations.expressiveFastSpatial
+                                            easing: Tokens.anim.expressiveFastSpatial
+                                        }
+                                    }
+
+                                    CsLoadingIndicator {
+                                        anchors.centerIn: parent
+                                        visible: fileRow.loading
+                                        implicitSize: Tokens.font.icon.medium.pointSize
+                                        color: root.palette.colours.primary
+                                    }
+                                }
+
+                                Item {
+                                    id: folderIcon
+
+                                    visible: fileRow.isFolder
+                                    anchors.left: checkArea.right
+                                    anchors.leftMargin: Tokens.spacing.small
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: closedFolder.implicitWidth
+                                    height: closedFolder.implicitHeight
+
+                                    CsIcon {
+                                        id: closedFolder
+
+                                        anchors.centerIn: parent
+                                        text: "folder"
+                                        color: root.palette.colours.onSurfaceVariant
+                                        opacity: fileRow.expanded ? 0 : 1
+                                        scale: fileRow.expanded ? 0.8 : 1
+                                        transformOrigin: Item.Center
+
+                                        Behavior on opacity {
                                             NumberAnimation {
-                                                id: checkPop
+                                                duration: Tokens.anim.durations.expressiveFastEffects
+                                                easing: Tokens.anim.standard
+                                            }
+                                        }
 
-                                                target: fileCheck
-                                                property: "scale"
-                                                from: 0.8
-                                                to: 1
+                                        Behavior on scale {
+                                            NumberAnimation {
                                                 duration: Tokens.anim.durations.expressiveFastSpatial
                                                 easing: Tokens.anim.expressiveFastSpatial
                                             }
                                         }
-
-                                        CsLoadingIndicator {
-                                            anchors.centerIn: parent
-                                            visible: fileRow.loading
-                                            implicitSize: Tokens.font.icon.medium.pointSize
-                                            color: root.palette.colours.primary
-                                        }
                                     }
 
-                                    Column {
-                                        id: fileColumn
+                                    CsIcon {
+                                        id: openFolder
 
-                                        width: parent.width - parent.spacing - Tokens.font.icon.medium.pointSize
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: Tokens.spacing.extraSmall / 2
+                                        anchors.centerIn: parent
+                                        text: "folder_open"
+                                        color: root.palette.colours.onSurfaceVariant
+                                        opacity: fileRow.expanded ? 1 : 0
+                                        scale: fileRow.expanded ? 1 : 0.8
+                                        transformOrigin: Item.Center
 
-                                        Text {
-                                            width: parent.width
-                                            text: fileRow.modelData.name
-                                            color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.onSurface
-                                            font: Tokens.font.body.small
-                                            elide: Text.ElideMiddle
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Tokens.anim.durations.expressiveFastEffects
+                                                easing: Tokens.anim.standard
+                                            }
                                         }
 
-                                        Text {
-                                            text: `${Format.bytes(fileRow.modelData.size)} · ${Format.percent(fileRow.modelData.progress)}`
-                                            color: root.palette.colours.onSurfaceVariant
-                                            font: Tokens.font.label.small
+                                        Behavior on scale {
+                                            NumberAnimation {
+                                                duration: Tokens.anim.durations.expressiveFastSpatial
+                                                easing: Tokens.anim.expressiveFastSpatial
+                                            }
                                         }
+                                    }
+                                }
+
+                                Column {
+                                    id: fileColumn
+
+                                    anchors.left: fileRow.isFolder ? folderIcon.right : checkArea.right
+                                    anchors.leftMargin: Tokens.spacing.small
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: Tokens.padding.medium
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: Tokens.spacing.extraSmall / 2
+
+                                    Text {
+                                        width: parent.width
+                                        text: fileRow.nodeLabel
+                                        color: fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.onSurface
+                                        font: fileRow.isFolder ? Tokens.font.label.medium : Tokens.font.body.small
+                                        elide: Text.ElideMiddle
+                                    }
+
+                                    Text {
+                                        text: fileRow.isFolder ? Format.bytes(fileRow.nodeSize) : `${Format.bytes(fileRow.nodeSize)} · ${Format.percent(fileRow.fileProgress)}`
+                                        color: root.palette.colours.onSurfaceVariant
+                                        font: Tokens.font.label.small
                                     }
                                 }
                             }

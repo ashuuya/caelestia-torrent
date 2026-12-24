@@ -9,6 +9,7 @@ import QtQuick.Layouts
 import Caelestia.Config
 import "i18n"
 import "js/Format.js" as Format
+import "js/FileTree.js" as FileTree
 
 CsDialog {
     id: root
@@ -26,9 +27,6 @@ CsDialog {
     property var checkedMap: ({})
     property var folderCounts: ({})
     property var expandedMap: ({})
-    // The visible rows are one plain array: a toggle replaces it in a single
-    // assignment instead of inserting into a ListModel mid-animation.
-    property var visibleRows: []
     property int selectedCount: 0
     // Mutated maps below bump a revision so bindings re-read them.
     property int checkRevision: 0
@@ -44,7 +42,7 @@ CsDialog {
         root.hash = h;
         root.title = name !== "" ? name : I18n.t("files.title");
         root.open = true;
-        root.visibleRows = [];
+        visibleModel.clear();
         root.nodes = {};
         root.roots = [];
         root.checkedMap = {};
@@ -62,7 +60,7 @@ CsDialog {
         root.loading = false;
         root.files = list;
 
-        const built = root.buildTree(list);
+        const built = FileTree.build(list);
         root.nodes = built.nodes;
         root.roots = built.roots;
         for (let i = 0; i < list.length; i++)
@@ -78,8 +76,10 @@ CsDialog {
         }
         root.checkRevision++;
 
-        root.rebuildVisible();
-        const rows = root.visibleRows;
+        const rows = [];
+        root.collectVisible(root.roots, rows);
+        for (let i = 0; i < rows.length; i++)
+            visibleModel.append(rows[i]);
         listView.currentIndex = rows.length > 0 ? 0 : -1;
         Qt.callLater(() => {
             if (!root.open || root.loading)
@@ -87,71 +87,6 @@ CsDialog {
             listView.forceActiveFocus();
             listView.positionViewAtBeginning();
         });
-    }
-
-    function buildTree(list) {
-        const nodes = {};
-        const roots = [];
-        for (let i = 0; i < list.length; i++) {
-            const name = String(list[i].name || "");
-            const parts = name.split("/");
-            const pieces = [];
-            for (let p = 0; p < parts.length; p++)
-                if (parts[p] !== "")
-                    pieces.push(parts[p]);
-            if (pieces.length === 0)
-                continue;
-
-            let parent = null;
-            const ancestors = [];
-            let path = "";
-            for (let p = 0; p < pieces.length - 1; p++) {
-                path = path !== "" ? path + "/" + pieces[p] : pieces[p];
-                const key = "d:" + path;
-                let folder = nodes[key];
-                if (!folder) {
-                    folder = {
-                        kind: "folder",
-                        key: key,
-                        label: pieces[p],
-                        children: [],
-                        fileIds: [],
-                        size: 0,
-                        ancestors: ancestors.slice(),
-                        parentKey: parent ? parent.key : ""
-                    };
-                    nodes[key] = folder;
-                    if (parent)
-                        parent.children.push(folder);
-                    else
-                        roots.push(folder);
-                }
-                parent = folder;
-                ancestors.push(key);
-            }
-
-            const size = Number(list[i].size) || 0;
-            const fileNode = {
-                kind: "file",
-                key: "f:" + i,
-                label: pieces[pieces.length - 1],
-                fileId: i,
-                size: size,
-                ancestors: ancestors.slice(),
-                parentKey: parent ? parent.key : ""
-            };
-            nodes[fileNode.key] = fileNode;
-            if (parent)
-                parent.children.push(fileNode);
-            else
-                roots.push(fileNode);
-            for (const folderKey of ancestors) {
-                const folder = nodes[folderKey];
-                folder.fileIds.push(i);
-                folder.size += size;
-            }
-        }
-        return { nodes: nodes, roots: roots };
     }
 
     function isExpanded(node) {
@@ -190,15 +125,9 @@ CsDialog {
         return "partial";
     }
 
-    function rebuildVisible() {
-        const rows = [];
-        root.collectVisible(root.roots, rows);
-        root.visibleRows = rows;
-    }
-
     function visibleIndex(key) {
-        for (let i = 0; i < root.visibleRows.length; i++)
-            if (root.visibleRows[i].nodeKey === key)
+        for (let i = 0; i < visibleModel.count; i++)
+            if (visibleModel.get(i).nodeKey === key)
                 return i;
         return -1;
     }
@@ -210,10 +139,28 @@ CsDialog {
         const index = rowIndex !== undefined ? rowIndex : root.visibleIndex(key);
         if (index < 0)
             return;
-        root.expandedMap[key] = !root.isExpanded(node);
-        root.expandedRevision++;
-        root.rebuildVisible();
-        listView.currentIndex = Math.min(index, root.visibleRows.length - 1);
+        if (root.isExpanded(node)) {
+            root.expandedMap[key] = false;
+            root.expandedRevision++;
+            let end = index + 1;
+            const count = visibleModel.count;
+            while (end < count) {
+                const row = visibleModel.get(end);
+                const child = root.nodes[row.nodeKey];
+                if (!child || child.ancestors.indexOf(key) === -1)
+                    break;
+                end++;
+            }
+            if (end > index + 1)
+                visibleModel.remove(index + 1, end - index - 1);
+        } else {
+            root.expandedMap[key] = true;
+            root.expandedRevision++;
+            const rows = FileTree.collectVisible(node.children, root.nodes, root.expandedMap);
+            for (let i = 0; i < rows.length; i++)
+                visibleModel.insert(index + 1 + i, rows[i]);
+        }
+        listView.currentIndex = index;
     }
 
     function toggleNode(key) {
@@ -259,13 +206,13 @@ CsDialog {
 
     function currentRow() {
         const index = listView.currentIndex;
-        if (index < 0 || index >= root.visibleRows.length)
+        if (index < 0 || index >= visibleModel.count)
             return null;
-        return root.visibleRows[index];
+        return visibleModel.get(index);
     }
 
     function moveCurrent(index) {
-        const count = root.visibleRows.length;
+        const count = visibleModel.count;
         if (count === 0)
             return;
         const next = Math.max(0, Math.min(count - 1, index));
@@ -299,6 +246,10 @@ CsDialog {
     // The dialog is dismissed by the close button or the backdrop too, and
     // that must not leave the torrent behind without a way to pick files.
     onClosed: root.cancel()
+
+    ListModel {
+        id: visibleModel
+    }
 
     ColumnLayout {
         width: parent.width
@@ -345,15 +296,45 @@ CsDialog {
             visible: !root.loading
             Layout.fillWidth: true
             Layout.fillHeight: true
-            model: root.visibleRows
+            model: visibleModel
             spacing: Tokens.spacing.extraSmall / 2
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             focus: root.open && !root.loading
             activeFocusOnTab: root.open && !root.loading
+            // Recycled delegates can keep an in-flight displaced animation
+            // when the list first overflows; a fresh delegate has none.
+            reuseItems: false
+
+            // Only visible rows exist as delegates; inserted rows fade/scale in
+            // and displaced rows slide, preserving the original expansion.
+            add: Transition {
+                NumberAnimation {
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: Tokens.anim.durations.expressiveFastEffects
+                    easing: Tokens.anim.standard
+                }
+                NumberAnimation {
+                    property: "scale"
+                    from: 0.96
+                    to: 1
+                    duration: Tokens.anim.durations.expressiveDefaultSpatial
+                    easing: Tokens.anim.expressiveDefaultSpatial
+                }
+            }
+
+            displaced: Transition {
+                NumberAnimation {
+                    property: "y"
+                    duration: Tokens.anim.durations.expressiveDefaultSpatial
+                    easing: Tokens.anim.expressiveDefaultSpatial
+                }
+            }
 
             Keys.onPressed: (event) => {
-                if (root.loading || root.visibleRows.length === 0)
+                if (root.loading || visibleModel.count === 0)
                     return;
                 const row = root.currentRow();
                 const node = row ? root.nodes[row.nodeKey] : null;
@@ -365,13 +346,13 @@ CsDialog {
                 } else if (event.key === Qt.Key_Home) {
                     root.moveCurrent(0);
                 } else if (event.key === Qt.Key_End) {
-                    root.moveCurrent(root.visibleRows.length - 1);
+                    root.moveCurrent(visibleModel.count - 1);
                 } else if (event.key === Qt.Key_Right) {
                     if (node && node.kind === "folder") {
                         if (!root.isExpanded(node)) {
                             root.toggleExpanded(node.key, listView.currentIndex);
-                        } else if (listView.currentIndex + 1 < root.visibleRows.length) {
-                            const childRow = root.visibleRows[listView.currentIndex + 1];
+                        } else if (listView.currentIndex + 1 < visibleModel.count) {
+                            const childRow = visibleModel.get(listView.currentIndex + 1);
                             const child = root.nodes[childRow.nodeKey];
                             if (child && child.parentKey === node.key)
                                 root.moveCurrent(listView.currentIndex + 1);
@@ -420,8 +401,8 @@ CsDialog {
                 // is an intermediate morph and the active row is a full pill.
                 property real topLeftRadius: row.index === 0 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
                 property real topRightRadius: row.index === 0 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
-                property real bottomLeftRadius: row.index === root.visibleRows.length - 1 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
-                property real bottomRightRadius: row.index === root.visibleRows.length - 1 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
+                property real bottomLeftRadius: row.index === visibleModel.count - 1 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
+                property real bottomRightRadius: row.index === visibleModel.count - 1 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
 
                 width: listView.width
                 height: Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2
