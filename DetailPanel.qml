@@ -520,7 +520,7 @@ Rectangle {
                                 topRightRadius: fileRow.first ? fileRow.outerCorner : fileRow.active ? fileRow.outerCorner : fileRow.hovered ? fileRow.hoverCorner : fileRow.corner
                                 bottomLeftRadius: fileRow.last ? fileRow.outerCorner : fileRow.active ? fileRow.outerCorner : fileRow.hovered ? fileRow.hoverCorner : fileRow.corner
                                 bottomRightRadius: fileRow.last ? fileRow.outerCorner : fileRow.active ? fileRow.outerCorner : fileRow.hovered ? fileRow.hoverCorner : fileRow.corner
-                                color: fileRow.selected ? root.palette.layer(root.palette.colours.tertiaryContainer, 0) : "transparent"
+                                color: fileRow.selected ? root.palette.layer(root.palette.colours.secondaryContainer, 0) : fileRow.hovered || fileRow.active ? root.palette.layer(root.palette.colours.surfaceContainerHighest, 0) : root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
 
                                 Behavior on topLeftRadius {
                                     NumberAnimation {
@@ -567,7 +567,8 @@ Rectangle {
                                     topRightRadius: fileRow.topRightRadius
                                     bottomLeftRadius: fileRow.bottomLeftRadius
                                     bottomRightRadius: fileRow.bottomRightRadius
-                                    color: fileRow.selected ? root.palette.colours.onTertiaryContainer : root.palette.colours.onSurface
+                                    color: fileRow.selected ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurface
+                                    stateOpacity: 0
                                     onClicked: {
                                         if (fileRow.isFolder)
                                             root.toggleExpanded(fileRow.nodeKey);
@@ -590,7 +591,7 @@ Rectangle {
                                         anchors.fill: parent
                                         radius: Tokens.rounding.full
                                         shapeMorph: true
-                                        color: fileRow.selected ? root.palette.colours.onTertiaryContainer : fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                                        color: fileRow.selected ? root.palette.colours.onSecondaryContainer : fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
                                         onClicked: {
                                             if (fileRow.isFolder)
                                                 root.toggleFolder(fileRow.nodeKey);
@@ -605,7 +606,7 @@ Rectangle {
                                         anchors.centerIn: parent
                                         visible: !fileRow.loading
                                         text: fileRow.checkState === "all" ? "check_box" : fileRow.checkState === "partial" ? "indeterminate_check_box" : "check_box_outline_blank"
-                                        color: fileRow.selected ? root.palette.colours.onTertiaryContainer : fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
+                                        color: fileRow.selected ? root.palette.colours.onSecondaryContainer : fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.primary
 
                                         onTextChanged: checkPop.restart()
 
@@ -625,7 +626,7 @@ Rectangle {
                                         anchors.centerIn: parent
                                         visible: fileRow.loading
                                         implicitSize: Tokens.font.icon.medium.pointSize
-                                        color: fileRow.selected ? root.palette.colours.onTertiaryContainer : root.palette.colours.primary
+                                        color: fileRow.selected ? root.palette.colours.onSecondaryContainer : root.palette.colours.primary
                                     }
                                 }
 
@@ -644,7 +645,7 @@ Rectangle {
 
                                         anchors.centerIn: parent
                                         text: "folder"
-                                        color: fileRow.selected ? root.palette.colours.onTertiaryContainer : root.palette.colours.onSurfaceVariant
+                                        color: fileRow.selected ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                                         opacity: fileRow.expanded ? 0 : 1
                                         scale: fileRow.expanded ? 0.8 : 1
                                         transformOrigin: Item.Center
@@ -669,7 +670,7 @@ Rectangle {
 
                                         anchors.centerIn: parent
                                         text: "folder_open"
-                                        color: fileRow.selected ? root.palette.colours.onTertiaryContainer : root.palette.colours.onSurfaceVariant
+                                        color: fileRow.selected ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                                         opacity: fileRow.expanded ? 1 : 0
                                         scale: fileRow.expanded ? 1 : 0.8
                                         transformOrigin: Item.Center
@@ -703,14 +704,14 @@ Rectangle {
                                     Text {
                                         width: parent.width
                                         text: fileRow.nodeLabel
-                                        color: fileRow.selected ? root.palette.colours.onTertiaryContainer : fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.onSurface
+                                        color: fileRow.selected ? root.palette.colours.onSecondaryContainer : fileRow.skipped ? root.palette.colours.onSurfaceVariant : root.palette.colours.onSurface
                                         font: fileRow.isFolder ? Tokens.font.label.medium : Tokens.font.body.small
                                         elide: Text.ElideMiddle
                                     }
 
                                     Text {
                                         text: fileRow.isFolder ? Format.bytes(fileRow.nodeSize) : `${Format.bytes(fileRow.nodeSize)} · ${Format.percent(fileRow.fileProgress)}`
-                                        color: fileRow.selected ? root.palette.colours.onTertiaryContainer : root.palette.colours.onSurfaceVariant
+                                        color: fileRow.selected ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                                         font: Tokens.font.label.small
                                     }
                                 }

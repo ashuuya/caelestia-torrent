@@ -53,6 +53,10 @@ ListView {
         onTriggered: root.doneFakeFlick = false
     }
 
+    CsWheelOvershoot {
+        flick: root
+    }
+
     layer.enabled: true
     layer.effect: CsFadeMask {
         topOpacity: root.topFadeOpacity
