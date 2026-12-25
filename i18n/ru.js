@@ -48,6 +48,17 @@ var strings = {
     "settings.unitsBinary": "Двоичные (КиБ)",
     "settings.unitsDecimal": "Десятичные (КБ)",
 
+    "units.b": "Б",
+    "units.kib": "КиБ",
+    "units.mib": "МиБ",
+    "units.gib": "ГиБ",
+    "units.tib": "ТиБ",
+    "units.kb": "КБ",
+    "units.mb": "МБ",
+    "units.gb": "ГБ",
+    "units.tb": "ТБ",
+    "units.perSecond": "/с",
+
     "detail.select": "Выберите торрент",
     "detail.empty": "Свойства, файлы и скорости появятся здесь.",
     "detail.overview": "Обзор",

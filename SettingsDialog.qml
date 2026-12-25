@@ -44,7 +44,7 @@ CsDialog {
     }
 
     function limitLabel(kib, units) {
-        return kib <= 0 ? I18n.t("common.noLimit") : Format.speed(Math.round(kib * 1024), units);
+        return kib <= 0 ? I18n.t("common.noLimit") : Format.speed(Math.round(kib * 1024), units, I18n.t);
     }
 
     function apply() {

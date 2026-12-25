@@ -29,7 +29,7 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 - не поддерживает другие оболочки: рассчитано только на Caelestia + Hyprland;
 - не полная замена официальному qBittorrent по функциям — набор MVP уже.
 
-Версия 0.20.0 — MVP: список торрентов, добавление magnet/URL/.torrent,
+Версия 0.20.1 — MVP: список торрентов, добавление magnet/URL/.torrent,
 пауза и возобновление, удаление с файлами и без, глобальные лимиты,
 фильтры и поиск, панель деталей, настройки каталога загрузок, языка
 (ru/en) и единиц измерения, трей и уведомления. Если схема Caelestia
@@ -69,15 +69,15 @@ sudo pacman -U caelestia-palette-1.0.0-1-any.pkg.tar.zst
 
 ### 2. Клиент
 
-Скачать `caelestia-torrent-0.20.0-1-x86_64.pkg.tar.zst` из
-[GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.20.0)
+Скачать `caelestia-torrent-0.20.1-1-x86_64.pkg.tar.zst` из
+[GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.20.1)
 и поставить:
 
 ```sh
-sudo pacman -U caelestia-torrent-0.20.0-1-x86_64.pkg.tar.zst
+sudo pacman -U caelestia-torrent-0.20.1-1-x86_64.pkg.tar.zst
 ```
 
-Пакет собран из тега `v0.20.0`; SHA-256 файла указан в описании релиза.
+Пакет собран из тега `v0.20.1`; SHA-256 файла указан в описании релиза.
 
 ### Из исходников
 

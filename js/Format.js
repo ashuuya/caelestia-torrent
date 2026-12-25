@@ -4,24 +4,24 @@
 
 .pragma library
 
-const UNITS = ["B", "KiB", "MiB", "GiB", "TiB"];
-const DECIMAL_UNITS = ["B", "KB", "MB", "GB", "TB"];
+const BINARY_UNITS = ["units.b", "units.kib", "units.mib", "units.gib", "units.tib"];
+const DECIMAL_UNITS = ["units.b", "units.kb", "units.mb", "units.gb", "units.tb"];
 
-function bytes(n, units) {
+function bytes(n, units, t) {
     const decimal = units === "decimal";
-    const list = decimal ? DECIMAL_UNITS : UNITS;
+    const keys = decimal ? DECIMAL_UNITS : BINARY_UNITS;
     const base = decimal ? 1000 : 1024;
     let value = Number(n) || 0;
     let unit = 0;
-    while (value >= base && unit < list.length - 1) {
+    while (value >= base && unit < keys.length - 1) {
         value /= base;
         unit++;
     }
-    return `${value >= 100 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${list[unit]}`;
+    return `${value >= 100 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${t(keys[unit])}`;
 }
 
-function speed(n, units) {
-    return `${bytes(n, units)}/s`;
+function speed(n, units, t) {
+    return `${bytes(n, units, t)}${t("units.perSecond")}`;
 }
 
 function eta(seconds, t) {

@@ -98,7 +98,7 @@ Rectangle {
 
         visible: false
         font: Tokens.font.label.small
-        text: "↓ 0000 MiB/s"
+        text: "↓ 0000 " + I18n.t(root.units === "decimal" ? "units.mb" : "units.mib") + I18n.t("units.perSecond")
     }
 
     readonly property real speedBoxWidth: Math.ceil(speedMetrics.implicitWidth)
@@ -149,7 +149,7 @@ Rectangle {
                 Text {
                     height: metaRow.height
                     verticalAlignment: Text.AlignVCenter
-                    text: `${I18n.t(Format.stateKey(root.state))} · ${Format.bytes(root.size, root.units)}`
+                    text: `${I18n.t(Format.stateKey(root.state))} · ${Format.bytes(root.size, root.units, I18n.t)}`
                     color: root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                 }
@@ -168,7 +168,7 @@ Rectangle {
 
                     Text {
                         anchors.centerIn: parent
-                        text: `↓ ${Format.speed(root.dlspeed, root.units)}`
+                        text: `↓ ${Format.speed(root.dlspeed, root.units, I18n.t)}`
                         color: root.palette.colours.primary
                         font: Tokens.font.label.small
                     }
@@ -188,7 +188,7 @@ Rectangle {
 
                     Text {
                         anchors.centerIn: parent
-                        text: `↑ ${Format.speed(root.upspeed, root.units)}`
+                        text: `↑ ${Format.speed(root.upspeed, root.units, I18n.t)}`
                         color: root.palette.colours.tertiary
                         font: Tokens.font.label.small
                     }

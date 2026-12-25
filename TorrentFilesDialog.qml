@@ -650,7 +650,7 @@ CsDialog {
                     anchors.right: parent.right
                     anchors.rightMargin: Tokens.padding.medium
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Format.bytes(row.nodeSize, root.units)
+                    text: Format.bytes(row.nodeSize, root.units, I18n.t)
                     color: row.selected ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                     opacity: row.checkState === "none" ? 0.65 : 1

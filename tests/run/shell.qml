@@ -106,16 +106,24 @@ ShellRoot {
         root.checkEqual(I18nCore.t(tables, "en", "missing.key"), "missing.key", "i18n missing key returns key");
         root.checkEqual(JSON.stringify(Object.keys(Ru.strings).sort()), JSON.stringify(Object.keys(En.strings).sort()), "i18n key parity");
         root.checkEqual(Format.stateKey("stalledDL"), "state.stalled", "format state key");
-        root.checkEqual(Format.eta(90000, (key, a, b) => I18nCore.t(tables, "en", key, a, b)), "1 d 1 h", "format ETA in English");
-        root.checkEqual(Format.bytes(1023), "1023 B", "format binary bytes boundary");
-        root.checkEqual(Format.bytes(1024), "1.0 KiB", "format binary KiB");
-        root.checkEqual(Format.bytes(1536), "1.5 KiB", "format binary size default");
-        root.checkEqual(Format.speed(1048576), "1.0 MiB/s", "format binary speed default");
-        root.checkEqual(Format.bytes(999, "decimal"), "999 B", "format decimal bytes boundary");
-        root.checkEqual(Format.bytes(1000, "decimal"), "1.0 KB", "format decimal KB");
-        root.checkEqual(Format.bytes(1536, "decimal"), "1.5 KB", "format decimal size");
-        root.checkEqual(Format.speed(1000000, "decimal"), "1.0 MB/s", "format decimal speed");
-        root.checkEqual(Format.bytes(0, "decimal"), "0 B", "format zero bytes");
+        const trEn = (key, a, b) => I18nCore.t(tables, "en", key, a, b);
+        const trRu = (key, a, b) => I18nCore.t(tables, "ru", key, a, b);
+        root.checkEqual(Format.eta(90000, trEn), "1 d 1 h", "format ETA in English");
+        root.checkEqual(Format.bytes(1023, "binary", trEn), "1023 B", "format binary bytes boundary");
+        root.checkEqual(Format.bytes(1024, "binary", trEn), "1.0 KiB", "format binary KiB");
+        root.checkEqual(Format.bytes(1536, "binary", trEn), "1.5 KiB", "format binary size default");
+        root.checkEqual(Format.speed(1048576, "binary", trEn), "1.0 MiB/s", "format binary speed default");
+        root.checkEqual(Format.bytes(999, "decimal", trEn), "999 B", "format decimal bytes boundary");
+        root.checkEqual(Format.bytes(1000, "decimal", trEn), "1.0 KB", "format decimal KB");
+        root.checkEqual(Format.bytes(1536, "decimal", trEn), "1.5 KB", "format decimal size");
+        root.checkEqual(Format.speed(1000000, "decimal", trEn), "1.0 MB/s", "format decimal speed");
+        root.checkEqual(Format.bytes(0, "decimal", trEn), "0 B", "format zero bytes");
+        root.checkEqual(Format.bytes(1536, "binary", trRu), "1.5 КиБ", "format Russian binary size");
+        root.checkEqual(Format.bytes(1536, "decimal", trRu), "1.5 КБ", "format Russian decimal size");
+        root.checkEqual(Format.speed(1048576, "binary", trRu), "1.0 МиБ/с", "format Russian binary speed");
+        root.checkEqual(Format.speed(1000000, "decimal", trRu), "1.0 МБ/с", "format Russian decimal speed");
+        root.checkEqual(Format.bytes(1500000000, "decimal", trRu), "1.5 ГБ", "format Russian GB");
+        root.checkEqual(Format.bytes(0, "decimal", trRu), "0 Б", "format Russian zero bytes");
     }
 
     function finish(): void {

@@ -561,7 +561,7 @@ FloatingWindow {
 
                         Text {
                             id: speedText
-                            text: `↓ ${Format.speed(win.engine.transfer.dl_info_speed || 0, win.settings.units)}   ↑ ${Format.speed(win.engine.transfer.up_info_speed || 0, win.settings.units)}`
+                            text: `↓ ${Format.speed(win.engine.transfer.dl_info_speed || 0, win.settings.units, I18n.t)}   ↑ ${Format.speed(win.engine.transfer.up_info_speed || 0, win.settings.units, I18n.t)}`
                             color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
                             font: Tokens.font.label.medium
                         }

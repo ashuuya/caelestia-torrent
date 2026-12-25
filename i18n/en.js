@@ -48,6 +48,17 @@ var strings = {
     "settings.unitsBinary": "Binary (KiB)",
     "settings.unitsDecimal": "Decimal (KB)",
 
+    "units.b": "B",
+    "units.kib": "KiB",
+    "units.mib": "MiB",
+    "units.gib": "GiB",
+    "units.tib": "TiB",
+    "units.kb": "KB",
+    "units.mb": "MB",
+    "units.gb": "GB",
+    "units.tb": "TB",
+    "units.perSecond": "/s",
+
     "detail.select": "Select a torrent",
     "detail.empty": "Properties, files and speeds will appear here.",
     "detail.overview": "Overview",
