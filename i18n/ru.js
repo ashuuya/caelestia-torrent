@@ -14,6 +14,7 @@ var strings = {
     "common.about": "О приложении",
     "common.interface": "Интерфейс",
     "common.language": "Язык",
+    "common.units": "Единицы измерения",
     "common.noLimit": "Без лимита",
 
     "filter.all": "Все",
@@ -44,6 +45,8 @@ var strings = {
     "settings.uploadLimit": "Лимит раздачи",
     "settings.languageRu": "Русский",
     "settings.languageEn": "English",
+    "settings.unitsBinary": "Двоичные (КиБ)",
+    "settings.unitsDecimal": "Десятичные (КБ)",
 
     "detail.select": "Выберите торрент",
     "detail.empty": "Свойства, файлы и скорости появятся здесь.",

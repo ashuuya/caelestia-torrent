@@ -20,6 +20,7 @@ QtObject {
     property int port: 0
     property bool hideNoticeShown: false
     property string language: "ru"
+    property string units: "binary"
     property bool loaded: false
 
     property bool _attached: false
@@ -36,6 +37,7 @@ QtObject {
             root.port = Math.max(0, Number(data.port) || 0);
             root.hideNoticeShown = data.hideNoticeShown === true;
             root.language = data.language === "en" ? "en" : "ru";
+            root.units = data.units === "decimal" ? "decimal" : "binary";
         } catch (e) {
             console.log(`caelestia-torrent: settings unreadable: ${e.message}`);
         }
@@ -50,7 +52,8 @@ QtObject {
             uploadLimit: root.uploadLimit,
             port: root.port,
             hideNoticeShown: root.hideNoticeShown,
-            language: root.language
+            language: root.language,
+            units: root.units
         }, null, 2) + "\n");
     }
 
@@ -77,6 +80,12 @@ QtObject {
 
     function setLanguage(code) {
         root.language = code === "en" ? "en" : "ru";
+        root.save();
+        root.changed();
+    }
+
+    function setUnits(value) {
+        root.units = value === "decimal" ? "decimal" : "binary";
         root.save();
         root.changed();
     }

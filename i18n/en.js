@@ -14,6 +14,7 @@ var strings = {
     "common.about": "About",
     "common.interface": "Interface",
     "common.language": "Language",
+    "common.units": "Units",
     "common.noLimit": "No limit",
 
     "filter.all": "All",
@@ -44,6 +45,8 @@ var strings = {
     "settings.uploadLimit": "Upload limit",
     "settings.languageRu": "Русский",
     "settings.languageEn": "English",
+    "settings.unitsBinary": "Binary (KiB)",
+    "settings.unitsDecimal": "Decimal (KB)",
 
     "detail.select": "Select a torrent",
     "detail.empty": "Properties, files and speeds will appear here.",

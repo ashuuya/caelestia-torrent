@@ -16,6 +16,7 @@ Rectangle {
 
     required property var engine
     required property string hash
+    property string units: "binary"
     property var props: ({})
     property var files: []
     property var torrent: null
@@ -326,15 +327,15 @@ Rectangle {
                             titleKey: "detail.overview",
                             rows: [
                                 ["detail.progress", root.torrent ? Format.percent(root.torrent.progress) : "—"],
-                                ["detail.size", root.torrent ? Format.bytes(root.torrent.size) : "—"],
-                                ["detail.downloaded", root.props.total_downloaded !== undefined ? Format.bytes(root.props.total_downloaded) : "—"],
-                                ["detail.uploaded", root.props.total_uploaded !== undefined ? Format.bytes(root.props.total_uploaded) : "—"]
+                                ["detail.size", root.torrent ? Format.bytes(root.torrent.size, root.units) : "—"],
+                                ["detail.downloaded", root.props.total_downloaded !== undefined ? Format.bytes(root.props.total_downloaded, root.units) : "—"],
+                                ["detail.uploaded", root.props.total_uploaded !== undefined ? Format.bytes(root.props.total_uploaded, root.units) : "—"]
                             ]
                         },
                         {
                             titleKey: "detail.transfer",
                             rows: [
-                                ["detail.speed", root.torrent ? `↓ ${Format.speed(root.torrent.dlspeed)} · ↑ ${Format.speed(root.torrent.upspeed)}` : "—"],
+                                ["detail.speed", root.torrent ? `↓ ${Format.speed(root.torrent.dlspeed, root.units)} · ↑ ${Format.speed(root.torrent.upspeed, root.units)}` : "—"],
                                 ["detail.remaining", root.torrent ? Format.eta(root.torrent.eta, I18n.t) : "—"],
                                 ["detail.seedsPeers", root.torrent ? `${root.props.seeds ?? "-"} / ${root.props.peers ?? "-"} · ${I18n.t("detail.connected", root.torrent.num_seeds, root.torrent.num_leechs)}` : "—"]
                             ]
@@ -710,7 +711,7 @@ Rectangle {
                                     }
 
                                     Text {
-                                        text: fileRow.isFolder ? Format.bytes(fileRow.nodeSize) : `${Format.bytes(fileRow.nodeSize)} · ${Format.percent(fileRow.fileProgress)}`
+                                        text: fileRow.isFolder ? Format.bytes(fileRow.nodeSize, root.units) : `${Format.bytes(fileRow.nodeSize, root.units)} · ${Format.percent(fileRow.fileProgress)}`
                                         color: fileRow.selected ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                                         font: Tokens.font.label.small
                                     }

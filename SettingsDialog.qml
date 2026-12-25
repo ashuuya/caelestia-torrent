@@ -43,8 +43,8 @@ CsDialog {
         root.open = true;
     }
 
-    function limitLabel(kib) {
-        return kib <= 0 ? I18n.t("common.noLimit") : Format.speed(Math.round(kib * 1024));
+    function limitLabel(kib, units) {
+        return kib <= 0 ? I18n.t("common.noLimit") : Format.speed(Math.round(kib * 1024), units);
     }
 
     function apply() {
@@ -204,7 +204,7 @@ CsDialog {
 
                                         Text {
                                             id: downloadValueText
-                                            text: root.limitLabel(root.downloadValue)
+                                            text: root.limitLabel(root.downloadValue, root.settings.units)
                                             color: root.palette.colours.onSurface
                                             font: Tokens.font.label.medium
                                         }
@@ -262,7 +262,7 @@ CsDialog {
 
                                         Text {
                                             id: uploadValueText
-                                            text: root.limitLabel(root.uploadValue)
+                                            text: root.limitLabel(root.uploadValue, root.settings.units)
                                             color: root.palette.colours.onSurface
                                             font: Tokens.font.label.medium
                                         }
@@ -294,39 +294,80 @@ CsDialog {
 
                     Rectangle {
                         width: parent.width
-                        height: languageButtons.height + Tokens.padding.medium * 2
+                        height: interfaceRows.implicitHeight + Tokens.padding.medium * 2
                         radius: Tokens.rounding.large
                         color: root.palette.layer(root.palette.colours.surfaceContainerHigh, 0)
 
-                        Row {
-                            id: languageRow
+                        Column {
+                            id: interfaceRows
 
                             x: Tokens.padding.medium
                             y: Tokens.padding.medium
                             width: parent.width - Tokens.padding.medium * 2
-                            spacing: Tokens.spacing.small
+                            spacing: Tokens.padding.medium
 
-                            Text {
-                                width: parent.width - languageButtons.width - Tokens.spacing.small
-                                height: languageButtons.height
-                                verticalAlignment: Text.AlignVCenter
-                                text: I18n.t("common.language")
-                                color: root.palette.colours.onSurfaceVariant
-                                font: Tokens.font.label.medium
-                                elide: Text.ElideRight
+                            Row {
+                                id: languageRow
+
+                                width: parent.width
+                                spacing: Tokens.spacing.small
+
+                                Text {
+                                    width: parent.width - languageButtons.width - Tokens.spacing.small
+                                    height: languageButtons.height
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: I18n.t("common.language")
+                                    color: root.palette.colours.onSurfaceVariant
+                                    font: Tokens.font.label.medium
+                                    elide: Text.ElideRight
+                                }
+
+                                CsSegmentedButtons {
+                                    id: languageButtons
+
+                                    options: [
+                                        { value: "ru", text: I18n.t("settings.languageRu") },
+                                        { value: "en", text: I18n.t("settings.languageEn") }
+                                    ]
+                                    value: I18n.language
+                                    onSelected: value => {
+                                        I18n.setLanguage(value);
+                                        root.settings.setLanguage(value);
+                                    }
+                                }
                             }
 
-                            CsSegmentedButtons {
-                                id: languageButtons
+                            Rectangle {
+                                width: parent.width
+                                height: 1
+                                color: root.palette.colours.outlineVariant
+                            }
 
-                                options: [
-                                    { value: "ru", text: I18n.t("settings.languageRu") },
-                                    { value: "en", text: I18n.t("settings.languageEn") }
-                                ]
-                                value: I18n.language
-                                onSelected: value => {
-                                    I18n.setLanguage(value);
-                                    root.settings.setLanguage(value);
+                            Row {
+                                id: unitsRow
+
+                                width: parent.width
+                                spacing: Tokens.spacing.small
+
+                                Text {
+                                    width: parent.width - unitsButtons.width - Tokens.spacing.small
+                                    height: unitsButtons.height
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: I18n.t("common.units")
+                                    color: root.palette.colours.onSurfaceVariant
+                                    font: Tokens.font.label.medium
+                                    elide: Text.ElideRight
+                                }
+
+                                CsSegmentedButtons {
+                                    id: unitsButtons
+
+                                    options: [
+                                        { value: "binary", text: I18n.t("settings.unitsBinary") },
+                                        { value: "decimal", text: I18n.t("settings.unitsDecimal") }
+                                    ]
+                                    value: root.settings.units
+                                    onSelected: value => root.settings.setUnits(value)
                                 }
                             }
                         }

@@ -25,6 +25,7 @@ Rectangle {
     required property real eta
     required property int num_seeds
     required property int num_leechs
+    property string units: "binary"
     property bool selected: false
     property bool first: false
     property bool last: false
@@ -148,7 +149,7 @@ Rectangle {
                 Text {
                     height: metaRow.height
                     verticalAlignment: Text.AlignVCenter
-                    text: `${I18n.t(Format.stateKey(root.state))} · ${Format.bytes(root.size)}`
+                    text: `${I18n.t(Format.stateKey(root.state))} · ${Format.bytes(root.size, root.units)}`
                     color: root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                 }
@@ -167,7 +168,7 @@ Rectangle {
 
                     Text {
                         anchors.centerIn: parent
-                        text: `↓ ${Format.speed(root.dlspeed)}`
+                        text: `↓ ${Format.speed(root.dlspeed, root.units)}`
                         color: root.palette.colours.primary
                         font: Tokens.font.label.small
                     }
@@ -187,7 +188,7 @@ Rectangle {
 
                     Text {
                         anchors.centerIn: parent
-                        text: `↑ ${Format.speed(root.upspeed)}`
+                        text: `↑ ${Format.speed(root.upspeed, root.units)}`
                         color: root.palette.colours.tertiary
                         font: Tokens.font.label.small
                     }

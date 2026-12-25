@@ -5,19 +5,23 @@
 .pragma library
 
 const UNITS = ["B", "KiB", "MiB", "GiB", "TiB"];
+const DECIMAL_UNITS = ["B", "KB", "MB", "GB", "TB"];
 
-function bytes(n) {
+function bytes(n, units) {
+    const decimal = units === "decimal";
+    const list = decimal ? DECIMAL_UNITS : UNITS;
+    const base = decimal ? 1000 : 1024;
     let value = Number(n) || 0;
     let unit = 0;
-    while (value >= 1024 && unit < UNITS.length - 1) {
-        value /= 1024;
+    while (value >= base && unit < list.length - 1) {
+        value /= base;
         unit++;
     }
-    return `${value >= 100 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${UNITS[unit]}`;
+    return `${value >= 100 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${list[unit]}`;
 }
 
-function speed(n) {
-    return `${bytes(n)}/s`;
+function speed(n, units) {
+    return `${bytes(n, units)}/s`;
 }
 
 function eta(seconds, t) {

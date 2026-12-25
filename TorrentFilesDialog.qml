@@ -17,6 +17,7 @@ CsDialog {
     required property var engine
 
     property string hash: ""
+    property string units: "binary"
     property var files: []
     // True while the metadata (and with it the file list) is still on its way.
     property bool loading: false
@@ -649,7 +650,7 @@ CsDialog {
                     anchors.right: parent.right
                     anchors.rightMargin: Tokens.padding.medium
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Format.bytes(row.nodeSize)
+                    text: Format.bytes(row.nodeSize, root.units)
                     color: row.selected ? root.palette.colours.onSecondaryContainer : root.palette.colours.onSurfaceVariant
                     font: Tokens.font.label.small
                     opacity: row.checkState === "none" ? 0.65 : 1
