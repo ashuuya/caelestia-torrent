@@ -28,6 +28,10 @@ CsDialog {
     property var folderCounts: ({})
     property var expandedMap: ({})
     property int selectedCount: 0
+    // Rows share one fixed height, so displaced rows know their exact final y
+    // from the model index even when ListView's own target is wrong.
+    readonly property real rowHeight: Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2
+    readonly property real rowPitch: rowHeight + listView.spacing
     // Mutated maps below bump a revision so bindings re-read them.
     property int checkRevision: 0
     property int expandedRevision: 0
@@ -329,10 +333,15 @@ CsDialog {
             }
 
             displaced: Transition {
+                id: displacedTransition
+
                 NumberAnimation {
                     property: "y"
                     duration: Tokens.anim.durations.expressiveDefaultSpatial
                     easing: Tokens.anim.expressiveDefaultSpatial
+                    // ListView mis-targets rows pushed beyond its cache; the
+                    // index still gives the real destination.
+                    to: displacedTransition.ViewTransition.index * root.rowPitch
                 }
             }
 
@@ -409,7 +418,7 @@ CsDialog {
                 property real bottomRightRadius: row.index === visibleModel.count - 1 ? Tokens.rounding.extraLarge : row.active ? Tokens.rounding.extraLarge : row.hovered ? Tokens.rounding.large : Tokens.rounding.extraSmall
 
                 width: listView.width
-                height: Tokens.font.icon.medium.pointSize + Tokens.padding.medium * 2
+                height: root.rowHeight
                 transformOrigin: Item.Center
 
                 Behavior on topLeftRadius {
