@@ -5,6 +5,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "js/Format.js" as Format
 
 QtObject {
     id: root
@@ -20,7 +21,9 @@ QtObject {
     property int port: 0
     property bool hideNoticeShown: false
     property string language: "ru"
-    property string units: "binary"
+    property string units: "system"
+    property string systemUnits: "binary"
+    readonly property string effectiveUnits: Format.resolveUnits(root.units, root.systemUnits)
     property bool loaded: false
 
     property bool _attached: false
@@ -37,7 +40,7 @@ QtObject {
             root.port = Math.max(0, Number(data.port) || 0);
             root.hideNoticeShown = data.hideNoticeShown === true;
             root.language = data.language === "en" ? "en" : "ru";
-            root.units = data.units === "decimal" ? "decimal" : "binary";
+            root.units = data.units === "binary" || data.units === "decimal" ? data.units : "system";
         } catch (e) {
             console.log(`caelestia-torrent: settings unreadable: ${e.message}`);
         }
@@ -85,9 +88,25 @@ QtObject {
     }
 
     function setUnits(value) {
-        root.units = value === "decimal" ? "decimal" : "binary";
+        root.units = value === "binary" || value === "decimal" ? value : "system";
         root.save();
         root.changed();
+    }
+
+    // Read-only view of the shell's own data-size preference.
+    property FileView shellFile: FileView {
+        path: `${root.home}/.config/caelestia/shell.json`
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const value = JSON.parse(text()).services.dataUnits;
+                root.systemUnits = String(value).toLowerCase() === "decimal" ? "decimal" : "binary";
+            } catch (e) {
+                root.systemUnits = "binary";
+            }
+        }
+        onLoadFailed: root.systemUnits = "binary"
     }
 
     property Process mkdir: Process {

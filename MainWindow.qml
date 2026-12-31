@@ -479,7 +479,7 @@ FloatingWindow {
 
                             delegate: TorrentRow {
                                 width: list.width
-                                units: win.settings.units
+                                units: win.settings.effectiveUnits
                                 first: win.edgeRow(hash, false)
                                 last: win.edgeRow(hash, true)
                                 selected: win.selectionIndex(hash) >= 0 || win.selectedHash === hash
@@ -561,7 +561,7 @@ FloatingWindow {
 
                         Text {
                             id: speedText
-                            text: `↓ ${Format.speed(win.engine.transfer.dl_info_speed || 0, win.settings.units, I18n.t)}   ↑ ${Format.speed(win.engine.transfer.up_info_speed || 0, win.settings.units, I18n.t)}`
+                            text: `↓ ${Format.speed(win.engine.transfer.dl_info_speed || 0, win.settings.effectiveUnits, I18n.t)}   ↑ ${Format.speed(win.engine.transfer.up_info_speed || 0, win.settings.effectiveUnits, I18n.t)}`
                             color: win.paletteReady ? win.palette.colours.onSurfaceVariant : "transparent"
                             font: Tokens.font.label.medium
                         }
@@ -582,7 +582,7 @@ FloatingWindow {
             anchors.bottomMargin: Tokens.padding.large
             anchors.rightMargin: Tokens.padding.large
             width: win.detailWidth
-            units: win.settings.units
+            units: win.settings.effectiveUnits
             engine: win.engine
             hash: win.selectedHash
         }
@@ -637,7 +637,7 @@ FloatingWindow {
     TorrentFilesDialog {
         id: filesDialog
         anchors.fill: parent
-        units: win.settings.units
+        units: win.settings.effectiveUnits
         engine: win.engine
     }
 

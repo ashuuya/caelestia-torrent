@@ -124,6 +124,11 @@ ShellRoot {
         root.checkEqual(Format.speed(1000000, "decimal", trRu), "1.0 МБ/с", "format Russian decimal speed");
         root.checkEqual(Format.bytes(1500000000, "decimal", trRu), "1.5 ГБ", "format Russian GB");
         root.checkEqual(Format.bytes(0, "decimal", trRu), "0 Б", "format Russian zero bytes");
+        root.checkEqual(Format.resolveUnits("system", "Decimal"), "decimal", "units system decimal");
+        root.checkEqual(Format.resolveUnits("system", "Binary"), "binary", "units system binary");
+        root.checkEqual(Format.resolveUnits("system", undefined), "binary", "units system missing falls back to binary");
+        root.checkEqual(Format.resolveUnits("decimal", "Binary"), "decimal", "units explicit overrides system");
+        root.checkEqual(Format.resolveUnits("binary", "Decimal"), "binary", "units explicit binary overrides system");
     }
 
     function finish(): void {

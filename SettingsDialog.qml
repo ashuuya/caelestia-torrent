@@ -204,7 +204,7 @@ CsDialog {
 
                                         Text {
                                             id: downloadValueText
-                                            text: root.limitLabel(root.downloadValue, root.settings.units)
+                                            text: root.limitLabel(root.downloadValue, root.settings.effectiveUnits)
                                             color: root.palette.colours.onSurface
                                             font: Tokens.font.label.medium
                                         }
@@ -262,7 +262,7 @@ CsDialog {
 
                                         Text {
                                             id: uploadValueText
-                                            text: root.limitLabel(root.uploadValue, root.settings.units)
+                                            text: root.limitLabel(root.uploadValue, root.settings.effectiveUnits)
                                             color: root.palette.colours.onSurface
                                             font: Tokens.font.label.medium
                                         }
@@ -363,6 +363,7 @@ CsDialog {
                                     id: unitsButtons
 
                                     options: [
+                                        { value: "system", text: I18n.t("settings.unitsSystem") },
                                         { value: "binary", text: I18n.t("settings.unitsBinary") },
                                         { value: "decimal", text: I18n.t("settings.unitsDecimal") }
                                     ]

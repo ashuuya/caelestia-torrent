@@ -45,8 +45,9 @@ var strings = {
     "settings.uploadLimit": "Лимит раздачи",
     "settings.languageRu": "Русский",
     "settings.languageEn": "English",
-    "settings.unitsBinary": "Двоичные (КиБ)",
-    "settings.unitsDecimal": "Десятичные (КБ)",
+    "settings.unitsSystem": "Как в системе",
+    "settings.unitsBinary": "КиБ",
+    "settings.unitsDecimal": "КБ",
 
     "units.b": "Б",
     "units.kib": "КиБ",

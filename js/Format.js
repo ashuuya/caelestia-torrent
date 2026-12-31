@@ -7,6 +7,13 @@
 const BINARY_UNITS = ["units.b", "units.kib", "units.mib", "units.gib", "units.tib"];
 const DECIMAL_UNITS = ["units.b", "units.kb", "units.mb", "units.gb", "units.tb"];
 
+// "system" follows Caelestia Shell's services.dataUnits ("Binary"/"Decimal").
+function resolveUnits(units, systemUnits) {
+    if (units === "binary" || units === "decimal")
+        return units;
+    return String(systemUnits).toLowerCase() === "decimal" ? "decimal" : "binary";
+}
+
 function bytes(n, units, t) {
     const decimal = units === "decimal";
     const keys = decimal ? DECIMAL_UNITS : BINARY_UNITS;
