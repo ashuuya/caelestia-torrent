@@ -29,7 +29,7 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 - не поддерживает другие оболочки: рассчитано только на Caelestia + Hyprland;
 - не полная замена официальному qBittorrent по функциям — набор MVP уже.
 
-Версия 0.21.0 — MVP: список торрентов, добавление magnet/URL/.torrent,
+Версия 0.21.1 — MVP: список торрентов, добавление magnet/URL/.torrent,
 пауза и возобновление, удаление с файлами и без, глобальные лимиты,
 фильтры и поиск, панель деталей, настройки каталога загрузок, языка
 (ru/en) и единиц измерения (по умолчанию как в Caelestia Shell), трей и уведомления. Если схема Caelestia
@@ -40,11 +40,11 @@ Caelestia Torrent — GUI-клиент, у которого **нет собст�
 
 Целевая система — Arch Linux x86_64 с Caelestia shell на Hyprland.
 
-- `caelestia-palette` — пакет палитры 1.0 из её
+- `caelestia-palette>=1.0.1` — системный пакет из её
   [GitHub Release](https://github.com/ashuuya/caelestia-palette/releases);
-  ставится первым и даёт модуль `Caelestia.Palette`;
-- `caelestia-shell` — из AUR; подтягивает `quickshell-git` (команда `qs`),
-  `qt6-m3shapes-git` и шрифты Caelestia;
+  ставится первым и даёт QML-модуль `Caelestia.Palette` из
+  `/usr/lib/qt6/qml` (не сабмодуль); тянет `caelestia-shell>=2.7.0`
+  с `quickshell-git` (команда `qs`), `qt6-m3shapes-git` и шрифтами Caelestia;
 - `qbittorrent-nox` — из official;
 - `qt6-base` — из official;
 - `libnotify` — из official;
@@ -55,29 +55,29 @@ Python в рантайме не используется.
 ## Установка
 
 Порядок важен: сначала палитра, потом клиент. Пакет клиента объявляет
-зависимость `caelestia-palette>=1.0`, и pacman не даст поставить его раньше.
+зависимость `caelestia-palette>=1.0.1`, и pacman не даст поставить его раньше.
 
 ### 1. Палитра
 
-Скачать `caelestia-palette-1.0.0-1-any.pkg.tar.zst` из
+Скачать `caelestia-palette-1.0.1-1-any.pkg.tar.zst` из
 [GitHub Release палитры](https://github.com/ashuuya/caelestia-palette/releases)
 и поставить:
 
 ```sh
-sudo pacman -U caelestia-palette-1.0.0-1-any.pkg.tar.zst
+sudo pacman -U caelestia-palette-1.0.1-1-any.pkg.tar.zst
 ```
 
 ### 2. Клиент
 
-Скачать `caelestia-torrent-0.21.0-1-x86_64.pkg.tar.zst` из
-[GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.21.0)
+Скачать `caelestia-torrent-0.21.1-1-x86_64.pkg.tar.zst` из
+[GitHub Release](https://github.com/ashuuya/caelestia-torrent/releases/tag/v0.21.1)
 и поставить:
 
 ```sh
-sudo pacman -U caelestia-torrent-0.21.0-1-x86_64.pkg.tar.zst
+sudo pacman -U caelestia-torrent-0.21.1-1-x86_64.pkg.tar.zst
 ```
 
-Пакет собран из тега `v0.21.0`; SHA-256 файла указан в описании релиза.
+Пакет собран из тега `v0.21.1`; SHA-256 файла указан в описании релиза.
 
 ### Из исходников
 
