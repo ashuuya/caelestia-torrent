@@ -33,7 +33,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha(root.palette.colours.scrim, 0.45)
+        color: Qt.alpha("black", 0.45)
 
         MouseArea {
             anchors.fill: parent

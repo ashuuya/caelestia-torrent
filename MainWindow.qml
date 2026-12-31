@@ -345,11 +345,11 @@ FloatingWindow {
                     Rectangle {
                         anchors.fill: barSurface
                         radius: barSurface.radius
-                        color: win.palette.colours.shadow
+                        color: "black"
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             shadowEnabled: true
-                            shadowColor: win.palette.colours.shadow
+                            shadowColor: "black"
                             shadowOpacity: 0.6
                             shadowBlur: 0.8
                             shadowVerticalOffset: Tokens.spacing.extraSmall / 2
